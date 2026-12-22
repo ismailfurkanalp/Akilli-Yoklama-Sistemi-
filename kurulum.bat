@@ -57,5 +57,5 @@ echo ---- pip list ---- >> %LOG%
 pip list >> %LOG% 2>&1
 echo.
 echo Bitti. Sonuclar: kurulum_log.txt ve ortam_raporu.txt
-echo Claude'a "kurulum bitti" yazabilirsiniz.
+echo Kurulum tamamlandi. Siteyi acmak icin panel.bat dosyasini calistirin.
 pause
