@@ -4,7 +4,6 @@ cd /d "%~dp0"
 set LOG=kurulum_log.txt
 echo ==== Kurulum %date% %time% ==== > %LOG%
 
-rem --- Python bul (once py baslaticisi, yoksa python)
 set PY=
 where py >nul 2>&1 && set PY=py -3
 if "%PY%"=="" where python >nul 2>&1 && set PY=python
@@ -16,7 +15,6 @@ if "%PY%"=="" (
 echo Kullanilan Python komutu: %PY% >> %LOG%
 %PY% --version >> %LOG% 2>&1
 
-rem --- Sanal ortam
 if not exist .venv (
   echo [1/5] Sanal ortam olusturuluyor...
   %PY% -m venv .venv >> %LOG% 2>&1
@@ -47,7 +45,6 @@ python ortam_kontrol.py >> %LOG% 2>&1
 echo ---- testler ---- >> %LOG%
 python -m unittest -v >> %LOG% 2>&1
 
-rem --- Git (kuruluysa)
 where git >nul 2>&1
 if errorlevel 1 (
   echo [BILGI] Git kurulu degil >> %LOG%

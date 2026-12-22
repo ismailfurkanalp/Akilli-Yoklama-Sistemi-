@@ -1,8 +1,3 @@
-"""Yüz tespiti, 128 boyutlu vektör çıkarma ve eşleştirme (6. hafta: Backend I).
-
-Kayıt modülü (kayit.py) ve tanıma döngüsü (tanima.py) bu dosyayı ortak kullanır.
-Hiçbir yerde fotoğraf saklanmaz; yalnızca vektörler veri tabanına gider (KVKK).
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,7 +11,6 @@ _fr = None
 
 
 def _face_recognition():
-    """face_recognition modelleri yüklemesi birkaç saniye sürdüğü için ilk kullanımda yüklenir."""
     global _fr
     if _fr is None:
         import warnings
@@ -28,7 +22,6 @@ def _face_recognition():
 
 @dataclass
 class Yuz:
-    """Karede bulunan bir yüz. Konum, ORİJİNAL karenin piksel koordinatlarıdır."""
     ust: int
     sag: int
     alt: int
@@ -42,13 +35,9 @@ class Yuz:
 
 def yuzleri_bul(kare_bgr: np.ndarray, vektor_cikar: bool = True,
                 olcek: float = config.ISLEME_OLCEGI) -> list[Yuz]:
-    """Karedeki yüzleri bulur, istenirse her biri için 128 boyutlu vektör çıkarır.
-
-    Hız için kare önce küçültülür (olcek), bulunan konumlar orijinal boyuta geri çevrilir.
-    """
     fr = _face_recognition()
     kucuk = cv2.resize(kare_bgr, (0, 0), fx=olcek, fy=olcek) if olcek != 1 else kare_bgr
-    rgb = np.ascontiguousarray(cv2.cvtColor(kucuk, cv2.COLOR_BGR2RGB))  # OpenCV BGR, dlib RGB ister
+    rgb = np.ascontiguousarray(cv2.cvtColor(kucuk, cv2.COLOR_BGR2RGB))
     konumlar = fr.face_locations(rgb, model="hog")
     vektorler = fr.face_encodings(rgb, konumlar) if (vektor_cikar and konumlar) else [None] * len(konumlar)
     k = 1 / olcek
@@ -57,7 +46,6 @@ def yuzleri_bul(kare_bgr: np.ndarray, vektor_cikar: bool = True,
 
 
 def mesafeler(vektor: np.ndarray, kayitli: np.ndarray) -> np.ndarray:
-    """Bir vektörün kayıtlı tüm vektörlere Öklid mesafesi (face_recognition.face_distance ile aynı)."""
     if len(kayitli) == 0:
         return np.empty(0)
     return np.linalg.norm(kayitli - np.asarray(vektor), axis=1)
@@ -65,8 +53,6 @@ def mesafeler(vektor: np.ndarray, kayitli: np.ndarray) -> np.ndarray:
 
 def en_yakin_eslesme(vektor: np.ndarray, kayitli: np.ndarray,
                      esik: float = config.ESLESME_ESIGI) -> tuple[int | None, float]:
-    """En yakın kayıtlı yüzü bulur.
-    Dönüş: (kayitli içindeki sıra numarası veya eşik aşıldıysa None, en küçük mesafe)."""
     m = mesafeler(vektor, kayitli)
     if m.size == 0:
         return None, float("inf")
@@ -75,7 +61,6 @@ def en_yakin_eslesme(vektor: np.ndarray, kayitli: np.ndarray,
 
 
 def ortalama_vektor(ornekler: list[np.ndarray]) -> np.ndarray:
-    """Kayıt sırasında alınan birkaç örneğin ortalaması: tek kareye göre daha kararlı bir vektör verir."""
     if not ornekler:
         raise ValueError("En az bir örnek gerekli.")
     return np.mean(np.vstack(ornekler), axis=0)

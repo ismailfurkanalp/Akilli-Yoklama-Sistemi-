@@ -1,0 +1,35 @@
+{% extends '_mobil.html' %}{% block baslik %}Kayıt{% endblock %}
+{% block icerik %}
+{% if not seri %}<div class="kart"><h2>Bu etkinlik sona erdi</h2><p class="soluk">Kayıt yapılabilecek bir oturum kalmadı.</p></div>
+{% else %}{% include '_seri_bilgi.html' %}
+{% if not acik %}<div class="kart"><h2>Online kayıt kapalı</h2><p class="soluk">Bilgi için etkinlik düzenleyicisine başvurun.</p></div>
+{% elif dolu %}<div class="kart"><h2>Kontenjan doldu</h2><p class="soluk">Üzgünüz, bu etkinlikte boş yer kalmadı.</p></div>
+{% else %}
+{% if hata %}<div class="mesaj hata">{{ hata }}</div>{% endif %}
+{% if katilimci %}
+{% if zaten %}<div class="kart"><h2>Zaten kayıtlısın</h2><p class="soluk">Biletin hesabında hazır.</p><a class="btn" href="{{ url_for('panel.hesabim') }}">Biletlerime git</a></div>
+{% else %}
+<form method="post" class="kart" style="display:flex;flex-direction:column;gap:14px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="hizli" value="1">
+  <h2 style="margin:0">{{ katilimci.Ad }} {{ katilimci.Soyad }} olarak kaydol</h2>
+  <p class="soluk" style="margin:0">Bilgilerin hesabından alınır; biletin hemen Biletlerim sayfana eklenir.</p>
+  {% if bilet_turleri|length > 1 %}<label class="alan">Bilet türü<select name="bilet_turu">{% for t in bilet_turleri %}<option>{{ t }}</option>{% endfor %}</select></label>{% endif %}
+  <button class="btn">Tek tıkla kaydol</button>
+</form>{% endif %}
+{% else %}
+<a class="kart hesap-cagri" href="{{ url_for('panel.giris', sonra=request.path) }}"><b>Hesabın var mı?</b> Giriş yap, tek tıkla kaydol →</a>
+<form method="post" class="kart" style="display:flex;flex-direction:column;gap:14px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input class="gizli" name="web_sitesi" tabindex="-1" autocomplete="off">
+  <h2 style="margin:0">Kayıt ol</h2>
+  <label class="alan">Ad<input type="text" name="ad" required maxlength="60" autocomplete="given-name" value="{{ request.form.ad }}"></label>
+  <label class="alan">Soyad<input type="text" name="soyad" required maxlength="60" autocomplete="family-name" value="{{ request.form.soyad }}"></label>
+  {% if bilet_turleri|length > 1 %}<label class="alan">Bilet türü<select name="bilet_turu">{% for t in bilet_turleri %}<option{% if t == request.form.bilet_turu %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="onay"><input type="checkbox" name="aydinlatma" value="1" required> <span>Aydınlatma metnini okudum. Ad ve soyadım yalnızca bu etkinliğin katılım kaydı için kullanılacak.</span></label>
+  <label class="onay"><input type="checkbox" name="yuz" value="1"> <span><b>İsteğe bağlı · hızlı geçiş:</b> Kayıttan sonra telefonumla 5 selfie çekip yüzümü tanıtmak istiyorum; kapıda sıra beklemeden yüzümle gireceğim.</span></label>
+  <details><summary>Aydınlatma metni</summary><p>Kayıt sırasında yalnızca ad ve soyadınız alınır; e-posta, telefon gibi bilgiler istenmez. Size kişiye özel bir QR giriş kodu verilir. Yüz tanıma isteğe bağlıdır: seçerseniz yüzünüzden yalnızca 128 sayılık bir vektör çıkarılır, fotoğrafınız saklanmaz, vektör etkinlik bittikten sonra otomatik silinir ve rızanızı istediğiniz an geri çekebilirsiniz. Veriler düzenleyicinin bilgisayarında saklanır, üçüncü kişilerle paylaşılmaz.</p></details>
+  <button class="btn">Kaydı tamamla</button>
+</form>
+{% endif %}
+{% endif %}{% endif %}
+{% endblock %}

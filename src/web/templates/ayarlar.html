@@ -1,0 +1,43 @@
+{% extends 'taban.html' %}{% block baslik %}Ayarlar{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Ayarlar</h1></div></div>
+<div class="ayar-izgara">
+  <div class="kart"><h2>Genel</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="genel">
+      <label class="alan">Kurum / mekân adı<input name="kurum_adi" value="{{ ayar.kurum_adi }}" placeholder="Örn. Niksar Kültür Merkezi"></label>
+      <label class="alan">Geç sayılma toleransı (dk)<input type="number" name="tolerans_dk" min="0" max="120" value="{{ ayar.tolerans_dk }}" style="width:130px"></label>
+      <p class="not" style="margin:0">Etkinlik başladıktan sonra bu süre içinde gelen “geç” sayılmaz.</p>
+      <div><button class="btn">Kaydet</button></div></form></div>
+  <div class="kart"><h2>Gizlilik <small>yüz verisinin saklanması</small></h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="gizlilik">
+      <label class="alan">Etkinlik bittikten kaç saat sonra silinsin<input type="number" name="yuz_saklama_saat" min="0" max="720" value="{{ ayar.yuz_saklama_saat or 24 }}" style="width:130px"></label>
+      <p class="not" style="margin:0">Kişinin kayıtlı olduğu son etkinlik bitip bu süre geçince yüz vektörü kendiliğinden silinir; QR kodu ve katılım kayıtları kalır. 0 yazarsanız otomatik silme kapanır. Hiçbir etkinliğe kayıtlı olmayan kişilere (görevliler) dokunulmaz.{% if ayar.son_yuz_temizligi %}<br>Son temizlik: {{ ayar.son_yuz_temizligi }}{% endif %}</p>
+      <div><button class="btn">Kaydet</button></div></form></div>
+  <div class="kart"><h2>API anahtarı <small>diğer uygulamalar için</small></h2>
+    {% if ayar.api_anahtari %}
+      <div class="anahtar"><input readonly value="{{ ayar.api_anahtari }}" onclick="this.select()"></div>
+      <p class="not">Örnek istek:</p>
+      <pre>curl -H "X-API-Key: {{ ayar.api_anahtari[:6] }}…" {{ api_url }}/durum</pre>
+    {% else %}<p class="soluk">API kapalı. Bilet satış sistemi, mobil uygulama veya turnike bağlamak için anahtar oluşturun.</p>{% endif %}
+    <form method="post" {% if ayar.api_anahtari %}onsubmit="return confirm('Eski anahtar çalışmaz hale gelir. Devam edilsin mi?')"{% endif %}>{{ a.csrf() }}<input type="hidden" name="islem" value="api_anahtari">
+      <button class="btn {% if ayar.api_anahtari %}ikinci{% endif %}">{{ 'Anahtarı yenile' if ayar.api_anahtari else 'Anahtar oluştur' }}</button></form>
+    <p class="not">Uç noktalar: /durum · /etkinlikler · /etkinlikler/&lt;id&gt;/katilim · /kisiler · /hareketler (GET, POST: turnike/bilet sistemi bağlantısı)</p></div>
+  <div class="kart"><h2>Kullanıcı adını değiştir</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="kullanici_adi">
+      <label class="alan">Şu anki ad<input value="{{ yonetici }}" disabled></label>
+      <label class="alan">Yeni kullanıcı adı<input name="yeni_ad" required autocomplete="username"></label>
+      <label class="alan">Onay için şifreniz<input type="password" name="sifre" required autocomplete="current-password"></label>
+      <div><button class="btn">Değiştir</button></div></form></div>
+  <div class="kart"><h2>Şifre değiştir</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="sifre">
+      <label class="alan">Mevcut şifre<input type="password" name="eski" required autocomplete="current-password"></label>
+      <label class="alan">Yeni şifre (en az 8)<input type="password" name="yeni" minlength="8" required autocomplete="new-password"></label>
+      <label class="alan">Yeni şifre tekrar<input type="password" name="yeni2" minlength="8" required autocomplete="new-password"></label>
+      <div><button class="btn">Değiştir</button></div></form></div>
+  <div class="kart"><h2>Yönetici ekle</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="yonetici">
+      <label class="alan">Kullanıcı adı<input name="kullanici_adi" required autocomplete="off"></label>
+      <label class="alan">Şifre (en az 8)<input type="password" name="sifre" minlength="8" required autocomplete="new-password"></label>
+      <div><button class="btn">Ekle</button></div></form></div>
+</div>
+{% endblock %}

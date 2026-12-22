@@ -1,4 +1,3 @@
-"""database.py için birim testleri. Çalıştırma: python -m unittest -v"""
 import tempfile
 import unittest
 from datetime import datetime, timedelta
@@ -11,7 +10,6 @@ from src import database as db
 
 class VeritabaniTestleri(unittest.TestCase):
     def setUp(self):
-        # Her test kendi geçici veri tabanını kullanır; gerçek yoklama.db'ye dokunulmaz.
         self.gecici = tempfile.TemporaryDirectory()
         self.yol = Path(self.gecici.name) / "test.db"
         db.veritabanini_olustur(self.yol)
@@ -22,7 +20,6 @@ class VeritabaniTestleri(unittest.TestCase):
     def _kisi(self, ad="Ali", soyad="Yılmaz", rol="Öğrenci"):
         return db.kullanici_ekle(ad, soyad, rol, db_yolu=self.yol)
 
-    # ---- KULLANICI
     def test_kullanici_ekle_ve_getir(self):
         kid = self._kisi()
         k = db.kullanici_getir(kid, db_yolu=self.yol)
@@ -49,7 +46,6 @@ class VeritabaniTestleri(unittest.TestCase):
         liste = {k["Kullanici_ID"]: k["Yuz_Kayitli"] for k in db.kullanicilari_listele(db_yolu=self.yol)}
         self.assertEqual(liste, {a: 1, b: 0})
 
-    # ---- YUZ_VEKTORU
     def test_vektor_kaydet_ve_oku(self):
         kid = self._kisi()
         v = np.random.rand(128)
@@ -59,7 +55,7 @@ class VeritabaniTestleri(unittest.TestCase):
     def test_vektor_bire_bir_guncellenir(self):
         kid = self._kisi()
         db.yuz_vektoru_kaydet(kid, np.zeros(128), db_yolu=self.yol)
-        db.yuz_vektoru_kaydet(kid, np.ones(128), db_yolu=self.yol)   # ikinci kayıt eskisinin yerine geçer
+        db.yuz_vektoru_kaydet(kid, np.ones(128), db_yolu=self.yol)
         kisiler, matris = db.tum_yuz_vektorleri(db_yolu=self.yol)
         self.assertEqual(matris.shape, (1, 128))
         self.assertTrue((matris[0] == 1).all())
@@ -70,10 +66,9 @@ class VeritabaniTestleri(unittest.TestCase):
             db.yuz_vektoru_kaydet(kid, np.zeros(64), db_yolu=self.yol)
 
     def test_olmayan_kullaniciya_vektor_eklenemez(self):
-        with self.assertRaises(Exception):   # yabancı anahtar ihlali
+        with self.assertRaises(Exception):
             db.yuz_vektoru_kaydet(999, np.zeros(128), db_yolu=self.yol)
 
-    # ---- YOKLAMA
     def test_bekleme_suresi(self):
         kid = self._kisi()
         t0 = datetime(2026, 11, 23, 9, 0)

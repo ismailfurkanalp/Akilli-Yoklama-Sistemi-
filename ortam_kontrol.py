@@ -1,5 +1,3 @@
-"""Geliştirme ortamını kontrol eder ve sonucu ortam_raporu.txt dosyasına yazar.
-Çalıştırma: python ortam_kontrol.py"""
 import platform
 import sys
 import traceback
@@ -36,11 +34,11 @@ dene("flask", lambda: __import__("importlib.metadata").metadata.version("flask")
 
 
 def fr_test():
-    import face_recognition  # noqa: F401
+    import face_recognition
     import dlib
     import numpy as np
     bos = np.zeros((100, 100, 3), dtype=np.uint8)
-    face_recognition.face_locations(bos)  # modeller gerçekten yükleniyor mu
+    face_recognition.face_locations(bos)
     return f"dlib {dlib.__version__}"
 
 

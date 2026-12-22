@@ -1,0 +1,131 @@
+{% extends '_mobil.html' %}{% block baslik %}Yüzünü tanıt{% endblock %}
+{% block icerik %}
+<div class="baslik"><small>Hızlı geçiş</small><h1>Yüzünü tanıt, sırada bekleme</h1>
+  <div class="bilgi">{{ kisi.Ad }} {{ kisi.Soyad }} · 5 fotoğraf · yaklaşık 1 dakika</div></div>
+{% for tur, m in get_flashed_messages(with_categories=true) %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
+{% if kayitli %}
+<div class="kart" id="kayitli">
+  <div class="etiket e-y" style="font-size:14px">✓ Yüzün zaten tanıtılmış</div>
+  <p style="margin:10px 0">Kapıda hızlı geçiş şeridinden kameraya bakman yeterli. İstersen fotoğrafları yenileyebilir ya da yüz verini silebilirsin.</p>
+  <form method="post" action="{{ url_for('panel.yuz_verimi_sil', kod=kod) }}" onsubmit="return confirm('Yüz verin silinsin mi? Girişte QR kodunu kullanırsın.')">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn tehlike" style="width:100%">Yüz verimi sil (rızamı geri çekiyorum)</button></form>
+</div>
+{% endif %}
+<form id="form" class="kart" style="display:flex;flex-direction:column;gap:12px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="onay"><input type="checkbox" name="riza" value="1" id="riza"> <span><b>Açık rıza:</b> Fotoğraflarımdan yalnızca 128 sayılık bir yüz vektörü çıkarılmasına ve bunun yalnızca etkinlik girişinde beni tanımak için kullanılmasına rıza veriyorum. Fotoğraflarım kaydedilmez. Rızamı bu sayfadan istediğim an geri çekebilirim; vermesem de QR kodumla girebilirim. Yüz verim etkinlik bittikten sonra kendiliğinden silinir.</span></label>
+  <div id="kamera" class="kamera" hidden>
+    <video id="video" autoplay playsinline muted></video>
+    <div class="kamera-yonerge"><b id="k-baslik"></b><span id="k-aciklama"></span></div>
+    <div class="kamera-dugme"><button type="button" class="btn" id="cek">Fotoğrafı çek</button><button type="button" class="btn ikinci" id="kapat">Kamerayı kapat</button></div>
+  </div>
+  <button type="button" class="btn ikinci" id="kamera-ac" hidden>Bilgisayar kamerasıyla çek</button>
+  <div id="adimlar" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div id="sonuc"></div>
+  <button type="button" class="btn" id="gonder" disabled>Gönder ve yüzümü tanıt</button>
+</form>
+<style>
+.adim{display:flex;align-items:center;gap:12px;border:1px solid var(--cizgi);border-radius:14px;padding:10px;background:var(--yuzey-2);color:var(--murekkep)}
+.adim.hata{border-color:var(--kirmizi);background:var(--kirmizi-a)}.adim.tamam{border-color:var(--yesil)}
+.adim .res{width:58px;height:58px;border-radius:12px;background:var(--gri-a);flex:none;display:grid;place-items:center;font-weight:800;color:var(--soluk);font-size:20px;overflow:hidden}
+.adim .res img{width:100%;height:100%;object-fit:cover}.adim .m{flex:1;font-size:14px;line-height:1.3}.adim .m b{display:block;font-size:15px}
+.kamera{display:flex;flex-direction:column;gap:10px}
+.kamera video{width:100%;border-radius:16px;background:#141414;transform:scaleX(-1);aspect-ratio:4/3;object-fit:cover}
+.kamera-yonerge{display:flex;flex-direction:column;font-size:14px;color:var(--soluk)}.kamera-yonerge b{font-size:17px;color:var(--murekkep)}
+.kamera-dugme{display:flex;gap:8px}.kamera-dugme .btn{flex:1}
+.adim .d{font-size:12.5px;color:var(--kirmizi-k);margin-top:2px}.adim label.btn{padding:9px 12px;font-size:14px}
+</style>
+<script>
+const ADIMLAR = [
+  ['Düz bak', 'Telefonu yüz hizasında tut, yüzün ekranı doldursun'],
+  ['Hafifçe sağa', 'Başını biraz sağa çevir'],
+  ['Hafifçe sola', 'Başını biraz sola çevir'],
+  ['Gülümse', 'Doğal bir şekilde gülümse'],
+  ['Tekrar düz bak', 'Kapıya nasıl geleceksen öyle (gözlük vb.)'],
+];
+const fotolar = Array(ADIMLAR.length).fill(null);
+const $ = id => document.getElementById(id);
+function ciz() {
+  $('adimlar').innerHTML = ADIMLAR.map(([b, a], i) => `
+    <div class="adim${fotolar[i] ? ' tamam' : ''}" id="adim${i}">
+      <div class="res">${fotolar[i] ? `<img src="${URL.createObjectURL(fotolar[i])}">` : (i + 1)}</div>
+      <div class="m"><b>${i + 1}. ${b}</b>${a}<div class="d" id="d${i}"></div></div>
+      <label class="btn ${fotolar[i] ? 'ikinci' : ''}">${fotolar[i] ? 'Yeniden' : 'Çek'}
+        <input type="file" accept="image/*" capture="user" hidden data-i="${i}"></label>
+    </div>`).join('');
+  document.querySelectorAll('#adimlar input[type=file]').forEach(g => g.addEventListener('change', sec));
+  $('gonder').disabled = !(fotolar.every(Boolean) && $('riza').checked);
+}
+function kucult(dosya) {
+  return new Promise((ok, hata) => {
+    const img = new Image();
+    img.onload = () => {
+      const o = Math.min(1, 1000 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = img.width * o; c.height = img.height * o;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); c.toBlob(ok, 'image/jpeg', 0.88);
+    };
+    img.onerror = hata; img.src = URL.createObjectURL(dosya);
+  });
+}
+async function sec(e) {
+  const i = +e.target.dataset.i, d = e.target.files[0];
+  if (!d) return;
+  fotolar[i] = await kucult(d);
+  $('sonuc').innerHTML = ''; ciz();
+}
+$('riza').addEventListener('change', ciz);
+
+let akis = null;
+const siradaki = () => fotolar.findIndex(f => !f);
+function yonergeGuncelle() {
+  const i = siradaki();
+  if (i < 0) { kameraKapat(); return; }
+  $('k-baslik').textContent = `${i + 1}/${ADIMLAR.length} · ${ADIMLAR[i][0]}`;
+  $('k-aciklama').textContent = ADIMLAR[i][1].replace('Telefonu', 'Kameraya').replace('ekranı doldursun', 'görüntünün ortasında olsun');
+}
+async function kameraAc() {
+  try {
+    akis = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+  } catch (h) {
+    $('sonuc').innerHTML = '<div class="mesaj hata">Kameraya erişilemedi. Tarayıcının kamera iznini verin ve kamerayı başka bir programın (ör. yoklama.bat) kullanmadığından emin olun.</div>';
+    return;
+  }
+  $('video').srcObject = akis; $('kamera').hidden = false; $('kamera-ac').hidden = true; yonergeGuncelle();
+}
+function kameraKapat() {
+  if (akis) akis.getTracks().forEach(t => t.stop());
+  akis = null; $('kamera').hidden = true; $('kamera-ac').hidden = !kameraVar || fotolar.every(Boolean);
+}
+$('cek').addEventListener('click', () => {
+  const i = siradaki(), v = $('video');
+  if (i < 0 || !v.videoWidth) return;
+  const o = Math.min(1, 1000 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = v.videoWidth * o; c.height = v.videoHeight * o;
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  c.toBlob(b => { fotolar[i] = b; $('sonuc').innerHTML = ''; ciz(); yonergeGuncelle(); }, 'image/jpeg', 0.88);
+});
+$('kapat').addEventListener('click', kameraKapat);
+$('kamera-ac').addEventListener('click', kameraAc);
+const kameraVar = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+$('kamera-ac').hidden = !kameraVar;
+$('gonder').addEventListener('click', async () => {
+  const fd = new FormData($('form'));
+  fotolar.forEach((f, i) => fd.append('foto', f, `foto${i + 1}.jpg`));
+  $('gonder').disabled = true; $('gonder').textContent = 'İşleniyor…';
+  try {
+    const c = await (await fetch(location.pathname, {method: 'POST', body: fd})).json();
+    ciz();
+    (c.durumlar || []).forEach((d, i) => { if (d !== 'Tamam') { $('adim' + i).classList.add('hata'); $('d' + i).textContent = d; fotolar[i] = null; } });
+    if (!c.tamam && kameraVar) $('kamera-ac').hidden = false;
+    $('sonuc').innerHTML = `<div class="mesaj ${c.tamam ? 'tamam' : 'hata'}">${c.mesaj}</div>`;
+    if (c.tamam) { kameraKapat(); $('kamera-ac').hidden = true; $('adimlar').style.display = 'none'; $('gonder').style.display = 'none'; fotolar.fill(null); }
+  } catch (h) {
+    $('sonuc').innerHTML = '<div class="mesaj hata">Bağlantı hatası, tekrar deneyin.</div>'; ciz();
+  }
+  $('gonder').textContent = 'Gönder ve yüzümü tanıt';
+  $('gonder').disabled = !(fotolar.every(Boolean) && $('riza').checked);
+});
+ciz();
+</script>
+{% endblock %}

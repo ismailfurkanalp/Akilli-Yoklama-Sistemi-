@@ -1,0 +1,3 @@
+{% set ilk = seri[0] %}
+<div class="baslik"><small>{{ ilk.Tur }}</small><h1>{{ ilk.Ad }}</h1>
+  <div class="bilgi">{% if seri|length > 1 %}{{ seri|length }} oturum · ilki {{ ilk.Tarih|tarih }}, her hafta {{ ilk.Baslangic }}–{{ ilk.Bitis }}{% else %}{{ ilk.Tarih|tarih }} · {{ ilk.Baslangic }}–{{ ilk.Bitis }}{% endif %}{% if ilk.Yer %}<br>{{ ilk.Yer }}{% endif %}{% if ilk.Kapasite %}<br>Kontenjan: {{ ilk.Kapasite }} kişi · {{ [ilk.Kapasite - ilk.Kayitli, 0]|max }} yer kaldı{% endif %}</div></div>

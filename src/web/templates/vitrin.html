@@ -1,0 +1,55 @@
+{% extends '_vitrin_taban.html' %}{% block baslik %}{% if q %}“{{ q }}” araması{% else %}Etkinlikler{% endif %}{% endblock %}
+{% block icerik %}
+<nav class="v-gezin" aria-label="Filtre">
+  <div class="v-turler">
+    <a href="{{ url_for('panel.vitrin', zaman=sekme if sekme != 'tumu' else None, q=q or None) }}"{% if not tur %} aria-current="page"{% endif %}>Tümü</a>
+    {% for t in turler %}<a href="{{ url_for('panel.vitrin', zaman=sekme if sekme != 'tumu' else None, tur=t, q=q or None) }}"{% if t == tur %} aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}
+  </div>
+  <div class="v-sekmeler" aria-label="Zaman">{% for k, (ad, _) in sekmeler.items() %}<a href="{{ url_for('panel.vitrin', zaman=k if k != 'tumu' else None, tur=tur, q=q or None) }}"{% if k == sekme %} aria-current="page"{% endif %}>{{ ad }}</a>{% endfor %}</div>
+</nav>
+
+{% if one_cikan %}{% set e = one_cikan %}{% set t = e.Tarih|takvim %}
+<section class="v-sahne">
+  <a class="v-sahne-afis{% if not e.Afis %} bos{% endif %}" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}" tabindex="-1" aria-hidden="true">
+    {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="">{% else %}<span class="v-afis-yazi">{{ e.Tur }}</span>{% endif %}</a>
+  <div class="v-sahne-govde">
+    <span class="v-sahne-ust">{% if aktif and aktif.Etkinlik_ID == e.Etkinlik_ID %}<i class="v-nabiz"></i>Şu an sahnede{% else %}Sıradaki etkinlik{% endif %} · {{ e.Tur }}</span>
+    <h1><a href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{{ e.Ad }}</a></h1>
+    <p class="v-sahne-bilgi">{% if e.Sanatci %}<b>{{ e.Sanatci }}</b>{% endif %}<span>{{ t.uzun }}, {{ e.Baslangic }}</span>{% if e.Yer %}<span>{{ e.Yer }}</span>{% endif %}</p>
+    <div class="v-sahne-eylem">
+      <a class="btn v-btn" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{% if e.Kayit_Acik %}Kaydol, sırada bekleme{% else %}Ayrıntılar{% endif %}</a>
+      <span class="v-sahne-yer{% if e.yer.az %} az{% endif %}">{{ e.yer.metin }}</span></div>
+  </div>
+  <div class="v-sahne-kocan" aria-hidden="true"><b>{{ t.gun }}</b><span>{{ t.ay }}</span><small>{{ t.hg }} · {{ e.Baslangic }}</small></div>
+</section>
+{% endif %}
+
+{% if filtreli %}
+<section class="v-liste">
+  <div class="v-ray-bas"><h2>{% if q %}“{{ q }}” için {{ liste|length }} sonuç{% else %}{{ liste|length }} etkinlik{% endif %}</h2>
+    {% if q or tur or sekme != 'tumu' %}<a class="v-tumu" href="{{ url_for('panel.vitrin') }}">Filtreyi temizle</a>{% endif %}</div>
+  {% if liste %}<div class="v-izgara">{% for e in liste %}{% include '_vitrin_kart.html' %}{% endfor %}</div>
+  {% else %}<div class="v-bos"><h3>{% if q %}“{{ q }}” için etkinlik bulunamadı{% else %}Bu seçimde etkinlik yok{% endif %}</h3>
+    <p>Başka bir sözcük dene ya da <a href="{{ url_for('panel.vitrin') }}">bütün etkinlikleri göster</a>.</p></div>{% endif %}
+</section>
+{% else %}
+{% if raylar.hafta %}{% set ray_baslik = 'Bu hafta' %}{% set ray_liste = raylar.hafta %}{% set ray_link = url_for('panel.vitrin', zaman='hafta') %}{% set ray_alt = '' %}{% include '_vitrin_ray.html' %}{% endif %}
+{% if raylar.populer|length >= 2 %}{% set sira_liste = raylar.populer %}{% include '_vitrin_sira.html' %}{% endif %}
+{% if raylar.yeni %}{% set ray_baslik = 'Yeni eklenenler' %}{% set ray_liste = raylar.yeni %}{% set ray_link = '' %}{% set ray_alt = '' %}{% include '_vitrin_ray.html' %}{% endif %}
+
+<section class="v-liste">
+  <div class="v-ray-bas"><h2>Bütün etkinlikler</h2><span class="v-ray-alt">{{ toplam }} etkinlik</span></div>
+  {% if liste %}<div class="v-izgara">{% for e in liste %}{% include '_vitrin_kart.html' %}{% endfor %}</div>
+  {% else %}<div class="v-bos"><h3>Yakında yeni etkinlikler burada</h3><p>Düzenleyici panelden etkinlik eklediğinde bu sayfada listelenir.</p></div>{% endif %}
+</section>
+
+<section class="v-hizli" id="hizli-gecis">
+  <div class="v-hizli-baslik"><h2>Kapıda sıra yok</h2><p>Kaydolurken yüzünü tanıtırsan girişte biletini aramazsın: kameraya bakıp geçersin. İstemezsen kişisel QR kodun yeterli.</p></div>
+  <ol class="v-adimlar">
+    <li><b>Kaydol</b><span>Yalnızca ad ve soyad. Kişisel QR biletin anında gelir.</span></li>
+    <li><b>5 selfie çek</b><span>Telefonundan ya da bilgisayarından, yaklaşık bir dakika.</span></li>
+    <li><b>Kameraya bak, geç</b><span>Kapı ekranında adınla karşılanırsın. Yüz verin etkinlikten sonra silinir.</span></li>
+  </ol>
+</section>
+{% endif %}
+{% endblock %}

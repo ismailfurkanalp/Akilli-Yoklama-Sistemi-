@@ -1,0 +1,19 @@
+{% set e = e or {} %}
+<form method="post" class="form-satir">{{ a.csrf() }}
+  <label class="alan" style="flex:2;min-width:220px">Ad<input name="ad" required value="{{ e.Ad or '' }}" placeholder="Örn. Yapay Zekâ Semineri / Python Atölyesi"></label>
+  <label class="alan">Tür<select name="tur">{% for t in turler %}<option{% if t == (e.Tur or 'Konferans') %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label class="alan">Tarih<input type="date" name="tarih" required value="{{ e.Tarih or bugun_iso }}"></label>
+  <label class="alan">Başlangıç<input type="time" name="baslangic" required value="{{ e.Baslangic or '13:30' }}"></label>
+  <label class="alan">Bitiş<input type="time" name="bitis" required value="{{ e.Bitis or '15:00' }}"></label>
+  <label class="alan">Yer<input name="yer" value="{{ e.Yer or '' }}" placeholder="Konferans Salonu" style="width:150px"></label>
+  <label class="alan">Kapasite<input type="number" name="kapasite" min="1" value="{{ e.Kapasite or '' }}" placeholder="sınırsız" style="width:100px"></label>
+  <label class="alan" style="min-width:200px">Sanatçı / konuşmacı<input name="sanatci" value="{{ e.Sanatci or '' }}" placeholder="İsteğe bağlı" maxlength="80"></label>
+  <label class="alan" style="min-width:200px">Bilet türleri<input name="bilet_turleri" value="{{ e.Bilet_Turleri or 'Normal' }}" placeholder="Normal, VIP"></label>
+  <label class="alan">Liste yoksa beklenen<select name="katilimci_rol"><option value="">Herkes</option>{% for r in roller %}<option{% if r == e.Katilimci_Rol %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  {% if not e.Etkinlik_ID %}
+  <label class="alan">Tekrar<select name="tekrar">{% for n in [1,2,3,4,5,6,8,10,12,14] %}<option value="{{ n }}">{{ 'Tek seferlik' if n == 1 else n ~ ' hafta (kurs)' }}</option>{% endfor %}</select></label>
+  <label class="alan" style="flex-direction:row;align-items:center;gap:8px;padding-bottom:10px"><input type="checkbox" name="kayit_acik" value="1" checked> Online kayıt açık</label>
+  {% endif %}
+  <label class="alan" style="flex-basis:100%">Vitrin açıklaması<textarea name="aciklama" rows="3" maxlength="2000" placeholder="Katılımcıların vitrinde göreceği kısa tanıtım (isteğe bağlı)">{{ e.Aciklama or '' }}</textarea></label>
+  <button class="btn">{{ 'Kaydet' if e.Etkinlik_ID else 'Ekle' }}</button>
+</form>

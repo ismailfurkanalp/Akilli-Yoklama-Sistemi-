@@ -1,0 +1,17 @@
+{% extends 'taban.html' %}{% block baslik %}Katılım Raporu{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Katılım raporu</h1><div class="alt-baslik">{{ bas.strftime('%d.%m.%Y') }} – {{ bit.strftime('%d.%m.%Y') }} · {{ etkinlik_sayisi }} etkinlik{% if ad %} · {{ ad }}{% endif %}</div></div>
+  <form class="form-satir yazdirma">
+    <input type="date" name="baslangic" value="{{ bas.isoformat() }}"><input type="date" name="bitis" value="{{ bit.isoformat() }}">
+    <select name="ad"><option value="">Tüm etkinlikler (seri seçin: ör. kurs)</option>{% for x in adlar %}<option{% if x == ad %} selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+    <select name="rol"><option value="">Tüm roller</option>{% for r in roller %}<option{% if r == rol %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    <button class="btn ikinci">Göster</button><button type="button" class="btn" onclick="window.print()">Yazdır / PDF</button></form></div>
+<div class="kart" style="padding:8px 20px">
+  <table><tr><th>Ad Soyad</th><th>Rol</th><th class="sag">Beklenen</th><th class="sag">Katıldı</th><th class="sag">Katılmadı</th><th>Katılım</th></tr>
+  {% for s in satirlar %}{% set renk = 'oran-y' if s.oran >= 85 else ('oran-s' if s.oran >= 70 else 'oran-k') %}<tr>
+    <td>{{ a.kisi(s) }}</td><td><span class="etiket e-g">{{ s.Rol }}</span></td>
+    <td class="sag say">{{ s.beklenen }}</td><td class="sag say">{{ s.katildi }}</td><td class="sag say"><b>{{ s.katilmadi }}</b></td>
+    <td style="width:260px"><div style="display:flex;align-items:center;gap:10px"><div class="oran-cubuk" style="flex:1"><div class="{{ renk }}" style="width:{{ s.oran }}%"></div></div><b class="say" style="width:46px">%{{ s.oran }}</b></div></td></tr>
+  {% else %}<tr><td colspan="6" class="bos">Bu aralıkta tamamlanmış etkinlik yok.</td></tr>{% endfor %}</table></div>
+<p class="not">Kurs ve atölye gibi çok oturumlu etkinliklerde katılım belgesine hak kazananları görmek için kullanın. Yalnızca başlamış oturumlar sayılır; katılım %70'in altındaysa kırmızı, %85'in altındaysa sarı gösterilir.</p>
+{% endblock %}

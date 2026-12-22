@@ -1,0 +1,16 @@
+{% import '_araclar.html' as a with context %}
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>QR giriş kartı · {{ kisi.Ad }} {{ kisi.Soyad }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+<style>body{background:#fff;display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px}
+.giris-karti{width:86mm;border:1px solid #D5DEE9;border-radius:14px;overflow:hidden;text-align:center}
+.giris-karti .ust-serit{background:var(--lacivert);color:#fff;padding:10px;font-weight:700;font-size:14px}
+.giris-karti img{width:62mm;height:62mm;display:block;margin:8px auto 0}
+.giris-karti .isim{font-size:18px;font-weight:700}.giris-karti .rol{color:var(--soluk);font-size:13px;margin:2px 0 12px}
+@media print{.yazdirma{display:none}body{padding:0}}</style></head>
+<body>
+<div class="giris-karti"><div class="ust-serit">{{ kurum_adi }} · Giriş Kartı</div>
+  <img src="{{ url_for('panel.qr_resmi', kid=kisi.Kullanici_ID) }}" alt="QR kodu">
+  <div class="isim">{{ kisi.Ad }} {{ kisi.Soyad }}</div><div class="rol">{{ kisi.Rol }} · No {{ kisi.Kullanici_ID }}</div></div>
+<p class="soluk" style="max-width:420px;text-align:center;font-size:14px">Girişte bu kodu kameraya gösterin. Kartı kimseyle paylaşmayın; kaybolursa yönetici yeni kod üretir ve eski kart geçersiz olur.</p>
+<div class="form-satir yazdirma"><a class="btn ikinci" href="{{ url_for('panel.kisi_duzenle', kid=kisi.Kullanici_ID) }}">← Geri</a><button class="btn" onclick="window.print()">Yazdır</button></div>
+</body></html>

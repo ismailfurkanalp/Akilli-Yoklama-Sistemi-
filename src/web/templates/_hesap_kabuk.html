@@ -1,0 +1,22 @@
+{% extends '_vitrin_taban.html' %}
+{% block bas %}<meta name="robots" content="noindex">{% endblock %}
+{% block icerik %}
+<section class="v-giris">
+  <div class="v-giris-sol">
+    <h1>{% block manset %}{% endblock %}</h1>
+    <ul class="v-artilar">
+      <li><b>Biletlerin tek yerde</b><span>Telefonu değiştirsen de biletlerin hesabında.</span></li>
+      <li><b>Tek tıkla kayıt</b><span>Ad soyadı her etkinlikte yeniden yazmazsın.</span></li>
+      <li><b>Yüzle hızlı geçiş</b><span>İstersen kapıda kameraya bakıp geçersin.</span></li>
+    </ul>
+  </div>
+  <div class="v-giris-bilet">
+    <div class="v-giris-govde">
+      {% if hata %}<div class="mesaj hata">{{ hata }}</div>{% endif %}
+      {% block kart %}{% endblock %}
+    </div>
+    <div class="v-delik" aria-hidden="true"></div>
+    <div class="v-giris-kocan">{% block kocan %}{% endblock %}</div>
+  </div>
+</section>
+{% endblock %}

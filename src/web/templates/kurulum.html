@@ -1,0 +1,11 @@
+{% extends 'yalin.html' %}{% block baslik %}İlk kurulum{% endblock %}
+{% block icerik %}
+<div><h1 style="font-size:28px">İlk kurulum</h1><div class="alt-baslik">Panele girecek ilk yönetici hesabını oluşturun.</div></div>
+<form method="post" class="giris-kutu">{{ a.csrf() }}
+  <label class="alan">Kurum / mekân adı<input name="kurum_adi" placeholder="Örn. Niksar Kültür Merkezi" value="{{ request.form.kurum_adi }}"></label>
+  <label class="alan">Kullanıcı adı<input name="kullanici_adi" required autocomplete="username" value="{{ request.form.kullanici_adi }}"></label>
+  <label class="alan">Şifre (en az 8 karakter)<input name="sifre" type="password" required minlength="8" autocomplete="new-password"></label>
+  <label class="alan">Şifre tekrar<input name="sifre2" type="password" required minlength="8" autocomplete="new-password"></label>
+  <button class="btn" style="justify-content:center;padding:13px">Kurulumu tamamla</button>
+</form>
+{% endblock %}

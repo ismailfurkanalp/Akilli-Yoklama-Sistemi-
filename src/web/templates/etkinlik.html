@@ -1,0 +1,79 @@
+{% extends 'taban.html' %}{% block baslik %}{{ e.Ad }}{% endblock %}
+{% block bas %}{% if aktif %}<meta http-equiv="refresh" content="30">{% endif %}{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>{{ e.Ad }} {% if aktif %}<span class="etiket e-y" style="vertical-align:middle">● Şu an sürüyor</span>{% endif %}</h1>
+  <div class="alt-baslik">{{ e.Tur }} · {{ e.Tarih|tarih }} · {{ e.Baslangic }}–{{ e.Bitis }}{% if e.Yer %} · {{ e.Yer }}{% endif %}{% if seri|length > 1 %} · {{ seri|length }} oturumluk seri{% endif %} · {{ 'Katılımcı listesi' if liste else 'Beklenen: ' ~ (e.Katilimci_Rol or 'Herkes') }}</div></div>
+  <div class="form-satir yazdirma"><a class="btn ikinci" href="{{ url_for('panel.etkinlikler') }}">← Etkinlikler</a>{% if aktif %}<a class="btn ikinci" href="{{ url_for('panel.kapi') }}" target="_blank">Kapı ekranı</a>{% for t in bilet_turleri[1:] %}<a class="btn ikinci" href="{{ url_for('panel.kapi', alan=t) }}" target="_blank">{{ t }} kapısı</a>{% endfor %}{% endif %}<a class="btn ikinci" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}" target="_blank">Vitrinde gör ↗</a><button class="btn" onclick="window.print()">Yazdır / PDF</button></div></div>
+<div class="sayilar">
+  <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Gelen</div><div class="v say">{{ k.gelen }}<span style="font-size:20px;color:var(--soluk)"> / {{ k.beklenen }}</span></div><div class="t">{% if k.oran is not none %}katılım %{{ k.oran }}{% endif %}{% if k.misafir %} · +{{ k.misafir }} kayıtsız{% endif %}</div></div>
+  <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('icerde') }}</div>Şu an salonda</div>
+    <div class="v say">{{ doluluk.icerde }}{% if doluluk.kapasite %}<span style="font-size:20px;color:var(--soluk)"> / {{ doluluk.kapasite }}</span>{% endif %}</div>
+    {% if doluluk.kapasite %}{% set renk = 'oran-k' if doluluk.durum == 'Dolu' else ('oran-s' if doluluk.durum == 'Dolmak üzere' else 'oran-y') %}
+    <div class="oran-cubuk" style="margin-top:8px"><div class="{{ renk }}" style="width:{{ doluluk.oran }}%"></div></div>
+    <div class="t" style="color:{{ renk }};font-weight:600">{{ doluluk.durum }}</div>{% else %}<div class="t">kapasite sınırsız</div>{% endif %}</div>
+  <div class="kart sayi"><div class="k"><div class="ic s">{{ a.ikon('saat') }}</div>Geç gelen</div><div class="v say">{{ k.gec }}</div></div>
+  <div class="kart sayi"><div class="k"><div class="ic k">{{ a.ikon('yok') }}</div>Gelmeyen</div><div class="v say">{{ k.gelmeyen }}</div><div class="t">{{ k.qr }} kişi QR ile girdi</div></div>
+</div>
+{% set y = yogunluk %}
+<div class="kart yogunluk"><h2>Giriş yoğunluğu <small>{{ y.dilim_dk }} dakikalık dilimler</small></h2>
+  {% if y.toplam %}
+  <div class="y-ozet"><div><b class="say">{{ y.en_yogun.saat }}</b><span>en yoğun an · {{ y.en_yogun.toplam }} giriş</span></div>
+    <div><b class="say">%{{ y.yuz_payi }}</b><span>hızlı şeritten (yüzle) girdi</span></div>
+    <div><b class="say">{{ y.toplam }}</b><span>toplam giriş</span></div></div>
+  <div class="y-grafik" role="img" aria-label="Zamana göre giriş sayısı">
+    {% for d in y.dilimler %}<div class="y-sutun" title="{{ d.saat }} · yüz {{ d.yuz }}, QR {{ d.qr }}{% if d.diger %}, diğer {{ d.diger }}{% endif %}">
+      <div class="y-cubuk" style="height:{{ (100 * d.toplam / y.en_cok)|round(1) if y.en_cok else 0 }}%">
+        {% if d.diger %}<i class="y-d" style="flex:{{ d.diger }}"></i>{% endif %}{% if d.qr %}<i class="y-q" style="flex:{{ d.qr }}"></i>{% endif %}{% if d.yuz %}<i class="y-y" style="flex:{{ d.yuz }}"></i>{% endif %}</div>
+      <span class="y-saat">{% if loop.index0 % 3 == 0 %}{{ d.saat }}{% endif %}</span></div>{% endfor %}
+  </div>
+  <div class="y-lejant"><span><i class="y-y"></i>Yüzle</span><span><i class="y-q"></i>QR</span><span><i class="y-d"></i>Elle / API</span></div>
+  {% else %}<p class="soluk" style="margin:0">Henüz giriş yok. Kapılar açılınca ({{ e.Baslangic }} öncesi 15 dk) girişler burada dilim dilim görünür.</p>{% endif %}
+</div>
+{% if redler %}<div class="kart red-kart"><h2>Yetkisiz alan denemeleri <small>son {{ redler|length }}</small></h2>
+  <table><tr><th>Saat</th><th>Kişi</th><th>Alan</th><th>Sebep</th></tr>
+  {% for r in redler %}<tr><td class="say">{{ r.Saat }}</td><td>{{ r.Ad }} {{ r.Soyad }}</td><td><span class="etiket e-k">{{ r.Alan }}</span></td><td class="soluk">{{ r.Sebep }}</td></tr>{% endfor %}</table></div>{% endif %}
+<div class="iki">
+<div class="kart" style="padding:8px 20px"><h2 style="margin:12px 0 4px">Yoklama listesi</h2>
+  <table><tr><th>Ad Soyad</th><th>Rol</th><th>Geliş</th><th>Yöntem</th><th>Geç</th><th>Durum</th>{% if bilet_turleri|length > 1 %}<th>Bilet</th>{% endif %}{% if liste %}<th class="yazdirma"></th>{% endif %}</tr>
+  {% for s in k.satirlar %}<tr><td>{{ a.kisi(s) }}</td><td><span class="etiket e-g">{{ s.Rol }}</span></td>
+    <td class="say">{{ s.saat or '—' }}</td><td>{{ a.yontem(s.yontem) }}</td>
+    <td>{% if s.gec_dk %}<span class="etiket e-s">{{ s.gec_dk|sure }}</span>{% else %}<span class="soluk">—</span>{% endif %}</td>
+    <td>{% if s.geldi and s.beklenen %}<span class="etiket e-y">Geldi</span>{% elif s.geldi %}<span class="etiket e-m">Kayıtsız</span>{% else %}<span class="etiket e-k">Gelmedi</span>{% endif %}</td>
+    {% if bilet_turleri|length > 1 %}<td>{% set b = biletler.get(s.Kullanici_ID) %}{% if b %}<form method="post" class="yazdirma-gizle" action="{{ url_for('panel.katilimci_bilet', eid=e.Etkinlik_ID, kid=s.Kullanici_ID) }}">{{ a.csrf() }}<select name="bilet_turu" class="bilet-sec" onchange="this.form.submit()">{% for t in bilet_turleri %}<option{% if t == b %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></form>{% else %}<span class="soluk">—</span>{% endif %}</td>{% endif %}
+    {% if liste %}<td class="sag yazdirma">{% if s.beklenen %}<form method="post" action="{{ url_for('panel.katilimci_cikar', eid=e.Etkinlik_ID, kid=s.Kullanici_ID) }}" onsubmit="return confirm('Listeden çıkarılsın mı?')">{{ a.csrf() }}<button class="btn kucuk ikinci">Çıkar</button></form>{% endif %}</td>{% endif %}</tr>
+  {% else %}<tr><td colspan="8" class="bos">Henüz katılımcı yok. Online kaydı açın ya da aşağıdan kişi ekleyin.</td></tr>{% endfor %}</table>
+  <form method="post" action="{{ url_for('panel.katilimci_ekle', eid=e.Etkinlik_ID) }}" class="form-satir yazdirma" style="margin:14px 0">{{ a.csrf() }}
+    <select name="kisi" style="flex:1">{% for p in eklenebilir %}<option value="{{ p.Kullanici_ID }}">{{ p.Ad }} {{ p.Soyad }} ({{ p.Rol }})</option>{% endfor %}</select>
+    {% if bilet_turleri|length > 1 %}<select name="bilet_turu">{% for t in bilet_turleri %}<option>{{ t }}</option>{% endfor %}</select>{% endif %}
+    <button class="btn ikinci"{% if not eklenebilir %} disabled{% endif %}>Listeye ekle</button></form></div>
+<div class="kart yazdirma"><h2>Online kayıt <small>{{ e.Kayitli }} kayıtlı{% if e.Kapasite %} / {{ e.Kapasite }}{% endif %}</small></h2>
+  {% if baglanti %}
+  {% if e.Kayit_Acik %}
+    <p style="margin:0 0 10px">Katılımcılar bu QR'ı okutup telefonlarından kaydolur; kendi giriş QR'larını anında alırlar.</p>
+    <img src="{{ url_for('panel.kayit_qr', eid=e.Etkinlik_ID) }}" alt="Kayıt QR" style="width:190px;height:190px;display:block;margin:0 auto 10px">
+    <div class="anahtar"><input readonly value="{{ baglanti.url }}" onclick="this.select()"></div>
+    {% if baglanti.ag_gerekli %}<p class="not">Telefonlardan açılması için paneli <code>panel.bat --ag</code> ile başlatın; telefon ve bu bilgisayar aynı Wi-Fi'de olmalı. Bu bilgisayardan: <a href="{{ baglanti.yerel_url }}" target="_blank">formu aç</a></p>{% endif %}
+    <form method="post" action="{{ url_for('panel.etkinlik_kayit', eid=e.Etkinlik_ID) }}" style="margin-top:12px">{{ a.csrf() }}<input type="hidden" name="acik" value="0"><button class="btn ikinci">Kaydı kapat</button></form>
+  {% else %}
+    <p class="soluk">Online kayıt kapalı. Açınca bir kayıt bağlantısı ve afişe basılabilecek bir QR oluşur.</p>
+    <form method="post" action="{{ url_for('panel.etkinlik_kayit', eid=e.Etkinlik_ID) }}">{{ a.csrf() }}<input type="hidden" name="acik" value="1"><button class="btn">Kaydı aç</button></form>
+  {% endif %}
+  {% else %}
+    <form method="post" action="{{ url_for('panel.etkinlik_kayit', eid=e.Etkinlik_ID) }}">{{ a.csrf() }}<input type="hidden" name="acik" value="1"><button class="btn">Online kaydı aç</button></form>
+  {% endif %}
+  {% if seri|length > 1 %}<p class="not">Bu kayıt {{ seri|length }} oturumun tamamı için geçerli: {% for o in seri %}{% if o.Etkinlik_ID == e.Etkinlik_ID %}<b>{{ o.Tarih|tarih }}</b>{% else %}<a href="{{ url_for('panel.etkinlik', eid=o.Etkinlik_ID) }}">{{ o.Tarih|tarih }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+</div>
+</div>
+<div class="kart yazdirma afis-kart"><h2>Afiş <small>vitrinde ve kapı ekranında görünür</small></h2>
+  <div class="afis-satir">
+    {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="{{ e.Ad }} afişi">{% else %}<div class="afis-bos">Afiş yok</div>{% endif %}
+    <div class="afis-formlar">
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('panel.etkinlik_afis', eid=e.Etkinlik_ID) }}" class="form-satir">{{ a.csrf() }}
+        <input type="file" name="afis" accept="image/jpeg,image/png,image/webp" required><button class="btn">{{ 'Değiştir' if e.Afis else 'Yükle' }}</button></form>
+      {% if e.Afis %}<form method="post" action="{{ url_for('panel.etkinlik_afis', eid=e.Etkinlik_ID) }}">{{ a.csrf() }}<input type="hidden" name="kaldir" value="1"><button class="btn ikinci kucuk">Afişi kaldır</button></form>{% endif %}
+      <p class="not" style="margin:0">Dikey (4:5) ya da yatay görsel olabilir; en çok 1600 piksele küçültülür ve içindeki konum vb. bilgiler silinir.{% if seri|length > 1 %} Serinin bütün oturumlarında kullanılır.{% endif %}</p>
+    </div></div></div>
+<details class="kart yazdirma"><summary style="cursor:pointer;font-weight:700">Etkinliği düzenle / sil</summary><div style="margin-top:14px">
+  {% include '_etkinlik_form.html' %}
+  <form method="post" action="{{ url_for('panel.etkinlik_sil', eid=e.Etkinlik_ID) }}" style="margin-top:14px" onsubmit="return confirm('Bu oturum silinsin mi? Giriş/çıkış kayıtları silinmez.')">{{ a.csrf() }}<button class="btn tehlike">Etkinliği sil</button></form></div></details>
+{% endblock %}

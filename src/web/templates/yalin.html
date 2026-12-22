@@ -1,0 +1,22 @@
+{% import '_araclar.html' as a with context %}
+<!doctype html>
+<html lang="tr" data-tema="koyu">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block baslik %}{% endblock %} · {{ kurum_adi }}</title>
+<script>(function(){var t='koyu';try{t=localStorage.getItem('tema')||'koyu'}catch(e){}document.documentElement.setAttribute('data-tema',t==='acik'?'acik':'koyu')})();</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='tema.css') }}"></head>
+<body>
+<div class="ortala">
+  <div class="sol">
+    <div class="logo" style="font-size:20px"><div class="m" style="width:46px;height:46px">{{ a.ikon('yuz', 26, '#141414') }}</div>{{ kurum_adi }}</div>
+    <div><h1>İmza yok, sıra yok. Kameraya bak, geç.</h1>
+      <p>Konserde, festivalde, konferansta: önceden yüzünü tanıtan katılımcı hızlı şeritten yüzüyle, diğerleri QR koduyla saniyeler içinde girer.</p></div>
+    <p style="font-size:14px">Yüz tanıma isteğe bağlıdır. Fotoğraf saklanmaz; yalnızca 128 sayılık yüz vektörü tutulur (KVKK).</p>
+  </div>
+  <div class="sag"><div class="giris-kutu">
+    {% for tur, m in get_flashed_messages(with_categories=true) %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
+    {% block icerik %}{% endblock %}
+  </div></div>
+</div>
+<script src="{{ url_for('static', filename='tema.js') }}"></script></body></html>

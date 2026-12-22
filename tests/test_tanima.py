@@ -1,5 +1,3 @@
-"""Eşleştirme ve yoklama karar mantığı testleri (kamera gerekmez).
-Gerçek yüz yerine yapay 128 boyutlu vektörler kullanılır."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,7 +29,7 @@ class EslestirmeTestleri(unittest.TestCase):
 
     def test_esik_ustu_bilinmeyen(self):
         kayitli = np.vstack([vektor(1)])
-        i, m = yi.en_yakin_eslesme(vektor(1) + 1.0, kayitli)   # çok uzak
+        i, m = yi.en_yakin_eslesme(vektor(1) + 1.0, kayitli)
         self.assertIsNone(i)
         self.assertGreater(m, config.ESLESME_ESIGI)
 
@@ -64,7 +62,7 @@ class YoklamaKarariTestleri(unittest.TestCase):
     def test_onay_icin_ardisik_kare_gerekir(self):
         for _ in range(ONAY_KARE_SAYISI - 1):
             self.kare(vektor(1, 0.01))
-        self.assertEqual(db.yoklamalari_listele(), [])           # henüz kayıt yok
+        self.assertEqual(db.yoklamalari_listele(), [])
         self.kare(vektor(1, 0.01))
         kayitlar = db.yoklamalari_listele()
         self.assertEqual([k["Kullanici_ID"] for k in kayitlar], [self.ali])
@@ -72,7 +70,7 @@ class YoklamaKarariTestleri(unittest.TestCase):
     def test_kesintide_sayac_sifirlanir(self):
         self.kare(vektor(1, 0.01))
         self.kare(vektor(1, 0.01))
-        self.kare()                                               # kişi kadrajdan çıktı
+        self.kare()
         self.kare(vektor(1, 0.01))
         self.assertEqual(db.yoklamalari_listele(), [])
 
@@ -88,15 +86,12 @@ class YoklamaKarariTestleri(unittest.TestCase):
         self.assertEqual({k["Kullanici_ID"] for k in db.yoklamalari_listele()}, {self.ali, self.ayse})
 
     def test_kadrajda_bekleyen_tek_kayit(self):
-        for i in range(30):                                      # 30 kare boyunca kamerada duruyor
+        for i in range(30):
             self.kare(vektor(1, 0.01), t=1000.0 + i * 0.2)
         self.assertEqual(len(db.yoklamalari_listele()), 1)
 
 
 class DayaniklilikTestleri(unittest.TestCase):
-    """Cloudflare 18 Kasım 2025 kesintisinden alınan ders: yüklenen veri doğrulanmalı,
-    hatalı veri tüm sistemi çökertmemeli."""
-
     def setUp(self):
         self.gecici = tempfile.TemporaryDirectory()
         self.yama = mock.patch.object(config, "DB_YOLU", Path(self.gecici.name) / "t.db")
@@ -110,7 +105,7 @@ class DayaniklilikTestleri(unittest.TestCase):
         self.gecici.cleanup()
 
     def test_bozuk_vektor_atlanir_digerleri_calisir(self):
-        with db.baglanti() as conn:   # Ayşe'nin vektörünü yarı boyuta düşürerek boz
+        with db.baglanti() as conn:
             conn.execute("UPDATE YUZ_VEKTORU SET Vektor_Verisi = ? WHERE Kullanici_ID = ?",
                          (np.zeros(64).tobytes(), self.ayse))
         kisiler, matris = db.tum_yuz_vektorleri()
@@ -122,7 +117,7 @@ class DayaniklilikTestleri(unittest.TestCase):
         self.assertTrue(durum.vektorleri_yukle())
         with mock.patch.object(db, "tum_yuz_vektorleri", side_effect=RuntimeError("disk hatası")):
             self.assertFalse(durum.vektorleri_yukle())
-        self.assertEqual(len(durum.kisiler), 2)          # son sağlam liste duruyor
+        self.assertEqual(len(durum.kisiler), 2)
 
 
 class AtomikKayitTesti(unittest.TestCase):

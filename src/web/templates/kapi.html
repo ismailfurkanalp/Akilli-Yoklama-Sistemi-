@@ -1,0 +1,84 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kapı ekranı · {{ kurum_adi }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}"><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#141414;color:#fff;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.ust{display:flex;justify-content:space-between;align-items:center;padding:28px 44px;color:#989BA1;font-size:22px}
+.ust b{color:#fff}
+.orta{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px;transition:background .3s}
+.etk-tur{color:#FFC800;font-weight:700;font-size:24px}
+.etk-ad{font-family:"Inter Display",Inter,sans-serif;font-size:72px;font-weight:900;letter-spacing:-.04em;margin:10px 0 6px;line-height:1.1}
+.etk-bilgi{color:#BFC0C4;font-size:28px}
+.yonerge{margin-top:46px;font-size:30px;color:#BFC0C4;display:flex;align-items:center;justify-content:center;gap:16px}
+.nokta{width:16px;height:16px;border-radius:50%;background:#FFC800;animation:at 1.6s infinite}
+@keyframes at{0%{box-shadow:0 0 0 0 rgba(255,200,0,.6)}70%{box-shadow:0 0 0 22px rgba(255,200,0,0)}100%{box-shadow:0 0 0 0 rgba(255,200,0,0)}}
+.karsilama{display:none}.karsilama .selam{font-size:44px;color:#BFC0C4}.karsilama .isim{font-family:"Inter Display",Inter,sans-serif;font-size:110px;font-weight:900;letter-spacing:-.045em;margin:6px 0 18px;line-height:1.05}
+.karsilama .rozet{display:inline-block;padding:12px 26px;border-radius:999px;font-size:30px;font-weight:700}
+.alt{padding:26px 44px 34px}.dol-satir{display:flex;justify-content:space-between;font-size:24px;color:#BFC0C4;margin-bottom:12px}
+.dol-satir b{color:#fff;font-size:30px}.bar{height:18px;border-radius:12px;background:#2A2A2A;overflow:hidden}.bar div{height:100%;border-radius:12px;background:#FFC800;transition:width .6s,background .6s}
+.bos{color:#989BA1;font-size:34px}
+#arka{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .8s;z-index:-1;filter:blur(36px) saturate(1.2);transform:scale(1.15)}
+#arka.var{opacity:.38}body{position:relative;z-index:0}
+.afis-kucuk{display:none;width:170px;aspect-ratio:4/5;object-fit:cover;border-radius:18px;margin:0 auto 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}
+</style></head><body>
+<div class="ust"><span><b>{{ kurum_adi }}</b> · Akıllı Yoklama{% if alan %} · <b style="color:#FFC800">{{ alan }} alanı</b>{% endif %}</span><span id="saat"></span></div>
+<div id="arka"></div>
+<div class="orta" id="orta">
+  <div id="bekleme">
+    <img class="afis-kucuk" id="afis" alt="">
+    <div class="etk-tur" id="tur"></div><div class="etk-ad" id="ad">—</div><div class="etk-bilgi" id="bilgi"></div>
+    <div class="yonerge"><span class="nokta"></span>{% if alan %}Yalnızca {{ alan }} bileti olanlar · {% endif %}Yüzünü tanıttıysan kameraya bak · değilse QR kodunu göster</div>
+  </div>
+  <div class="karsilama" id="karsilama"><div class="selam" id="selam"></div><div class="isim" id="isim"></div><div class="rozet" id="rozet"></div></div>
+</div>
+<div class="alt" id="alt"><div class="dol-satir"><span>Salondaki kişi</span><span id="dol-metin"></span></div><div class="bar"><div id="bar" style="width:0"></div></div></div>
+<script>
+let afisSon = null;
+let son = {{ son }}, sonRed = {{ son_red }}, zamanlayici = null;
+const alan = {{ alan|tojson }};
+const $ = id => document.getElementById(id);
+function goster(o) {
+  const giris = o.tip === 'Giriş';
+  let r = $('rozet');
+  if (o.tip === 'Red') {
+    $('selam').textContent = 'Bu alana girişin yok'; $('isim').textContent = o.ad;
+    r.textContent = '✕ ' + o.alan + ' yetkin yok · ' + o.sebep; r.style.background = '#DC2626'; $('orta').style.background = '#4C1010';
+  } else {
+  $('selam').textContent = giris ? 'Hoş geldin' : 'Güle güle';
+  $('isim').textContent = o.ad + (giris ? '!' : '');
+  }
+  if (o.tip === 'Red') {}
+  else if (giris && o.kayitli === false) { r.textContent = 'Bu etkinliğe kayıtlı değil · görevliye başvurun'; r.style.background = '#B45309'; $('orta').style.background = '#3B2410'; }
+  else if (giris) { r.textContent = o.yontem === 'Yüz' ? '⚡ Hızlı geçiş · yüzle girdin' : '✓ Girişin alındı' + (o.yontem === 'QR' ? ' (QR)' : ''); r.style.background = '#098F66'; $('orta').style.background = '#0C2A20'; }
+  else { r.textContent = 'Çıkışın alındı'; r.style.background = '#3A3B3F'; $('orta').style.background = '#1F1F1F'; }
+  $('bekleme').style.display = 'none'; $('karsilama').style.display = 'block';
+  clearTimeout(zamanlayici);
+  zamanlayici = setTimeout(() => { $('karsilama').style.display = 'none'; $('bekleme').style.display = 'block'; $('orta').style.background = ''; }, 4000);
+}
+async function yenile() {
+  try {
+    const c = await (await fetch('{{ url_for("panel.kapi_durum") }}?son=' + son + '&son_red=' + sonRed + (alan ? '&alan=' + encodeURIComponent(alan) : ''), {cache: 'no-store'})).json();
+    $('saat').textContent = c.saat;
+    if (c.olay) goster(c.olay);
+    son = c.son; sonRed = c.son_red;
+    const e = c.etkinlik;
+    if (e) {
+      $('tur').textContent = (e.tur || ''); $('ad').textContent = e.ad;
+      $('bilgi').textContent = (e.sanatci ? e.sanatci + ' · ' : '') + e.baslangic + '–' + e.bitis + (e.yer ? ' · ' + e.yer : '');
+      if (e.afis !== afisSon) {
+        afisSon = e.afis;
+        $('arka').style.backgroundImage = e.afis ? 'url(' + e.afis + ')' : ''; $('arka').classList.toggle('var', !!e.afis);
+        if (e.afis) { $('afis').src = e.afis; $('afis').style.display = 'block'; } else { $('afis').style.display = 'none'; }
+      }
+      const d = e.doluluk; $('alt').style.visibility = 'visible';
+      $('dol-metin').innerHTML = '<b>' + d.icerde + '</b>' + (d.kapasite ? ' / ' + d.kapasite + (d.durum === 'Dolu' ? ' · <b style="color:#F87171">SALON DOLU</b>' : '') : '');
+      $('bar').style.width = (d.kapasite ? d.oran : 0) + '%';
+      $('bar').style.background = d.durum === 'Dolu' ? '#F87171' : (d.durum === 'Dolmak üzere' ? '#FFDD64' : '#FFC800');
+    } else {
+      afisSon = null; $('arka').classList.remove('var'); $('afis').style.display = 'none';
+      $('tur').textContent = ''; $('ad').textContent = 'Şu an etkinlik yok'; $('bilgi').textContent = ''; $('alt').style.visibility = 'hidden';
+    }
+  } catch (h) { $('saat').textContent = 'bağlantı bekleniyor…'; }
+}
+yenile(); setInterval(yenile, 1000);
+</script></body></html>

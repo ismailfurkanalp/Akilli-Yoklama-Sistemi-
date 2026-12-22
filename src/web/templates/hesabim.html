@@ -1,0 +1,46 @@
+{% extends '_vitrin_taban.html' %}{% block baslik %}Hesabım{% endblock %}
+{% block bas %}<meta name="robots" content="noindex">{% endblock %}
+{% block icerik %}
+<div class="v-cuzdan">
+  <div class="v-hesap-ust">
+    <div><h1>Merhaba, {{ kisi.Ad }}<em>.</em></h1><p>{{ kisi.Ad }} {{ kisi.Soyad }} · {{ telefon }}</p></div>
+    <form method="post" action="{{ url_for('panel.hesap_cikis') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="v-cikis">Çıkış yap</button></form>
+  </div>
+  <nav class="v-sekmeler v-hesap-sekme" aria-label="Hesabım">
+    {% for k, ad in [('biletler', 'Biletlerim'), ('yuz', 'Yüz verim'), ('ayarlar', 'Hesap')] %}<a href="{{ url_for('panel.hesabim', bolum=k) }}"{% if sekme == k %} aria-current="page"{% endif %}>{{ ad }}</a>{% endfor %}
+  </nav>
+
+  {% if sekme == 'yuz' %}
+  <div class="v-kutu">
+    <div class="v-durum-satir"><span class="v-rozet{% if yuz_kayitli %} yuz koyu{% else %} gri{% endif %}">{{ '✓ Yüzle hızlı geçiş açık' if yuz_kayitli else 'Yüz tanıtılmadı' }}</span></div>
+    <p class="v-alt-not">{% if yuz_kayitli %}Yüzün fotoğraf olarak değil, 128 sayılık bir iz olarak tutuluyor. Son etkinliğin bittikten sonra kendiliğinden silinir.{% else %}Yüzünü tanıtırsan kapıda biletini aramazsın: kameraya bakıp geçersin. Yaklaşık bir dakika sürer.{% endif %}</p>
+    <a class="btn v-btn genis" href="{{ url_for('panel.yuz_tanit', kod=kod) }}">{{ 'Yüzümü yenile' if yuz_kayitli else '⚡ Yüzümü tanıt' }}</a>
+    {% if yuz_kayitli %}<form method="post" action="{{ url_for('panel.hesap_islem', islem='yuz-sil') }}" onsubmit="return confirm('Yüz verin silinsin mi? Girişte QR kodunu kullanırsın.')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="v-metin-btn tehlike">Yüz verimi şimdi sil</button></form>{% endif %}
+  </div>
+
+  {% elif sekme == 'ayarlar' %}
+  <form method="post" action="{{ url_for('panel.hesap_islem', islem='profil') }}" class="v-kutu v-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><h2>Bilgilerim</h2>
+    <div class="v-iki"><label class="v-alan">Ad<input name="ad" required maxlength="60" value="{{ kisi.Ad }}"></label><label class="v-alan">Soyad<input name="soyad" required maxlength="60" value="{{ kisi.Soyad }}"></label></div>
+    <label class="v-alan">Cep telefonu<input value="{{ telefon }}" disabled><small>Numaranı değiştirmek için görevliye başvur.</small></label>
+    <button class="btn ikinci">Kaydet</button>
+  </form>
+  <form method="post" action="{{ url_for('panel.hesap_islem', islem='sifre') }}" class="v-kutu v-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><h2>Şifre değiştir</h2>
+    <label class="v-alan">Mevcut şifre<input name="eski" type="password" autocomplete="current-password" required></label>
+    <div class="v-iki"><label class="v-alan">Yeni şifre<input name="yeni" type="password" minlength="8" autocomplete="new-password" required></label><label class="v-alan">Yeni şifre (tekrar)<input name="yeni2" type="password" minlength="8" autocomplete="new-password" required></label></div>
+    <button class="btn ikinci">Şifreyi değiştir</button>
+  </form>
+  <details class="v-kutu v-tehlike-kutu"><summary>Hesabımı sil</summary>
+    <form method="post" action="{{ url_for('panel.hesap_islem', islem='sil') }}" class="v-form" onsubmit="return confirm('Hesabın, biletlerin ve yüz verin kalıcı olarak silinsin mi?')">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <p class="v-alt-not">Hesabın, bütün biletlerin, giriş kayıtların ve yüz verin kalıcı olarak silinir. Bu geri alınamaz.</p>
+      <label class="v-alan">Şifren<input name="sifre" type="password" autocomplete="current-password" required></label>
+      <button class="btn tehlike">Hesabımı kalıcı olarak sil</button></form></details>
+
+  {% else %}
+  {% include '_biletler.html' %}
+  <p class="v-alt-not orta"><a href="{{ url_for('panel.vitrin') }}">Başka etkinliklere göz at →</a></p>
+  {% endif %}
+</div>
+{% endblock %}

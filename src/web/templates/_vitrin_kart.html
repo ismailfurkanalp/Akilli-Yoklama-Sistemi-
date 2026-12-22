@@ -1,0 +1,20 @@
+{% set t = e.Tarih|takvim %}
+<a class="v-kart" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">
+  <div class="v-afis{% if not e.Afis %} bos{% endif %}">
+    {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="{{ e.Ad }} afişi" loading="lazy">{% else %}<span class="v-afis-yazi">{{ e.Tur }}</span>{% endif %}
+    <span class="v-tur">{{ e.Tur }}</span>
+    {% if aktif and aktif.Etkinlik_ID == e.Etkinlik_ID %}<span class="v-canli"><i></i>Şu an sürüyor</span>{% endif %}
+  </div>
+  <div class="v-delik" aria-hidden="true"></div>
+  <div class="v-kart-alt">
+    <div class="v-tarih"><b>{{ t.gun }}</b><span>{{ t.ay }}</span><small>{{ t.hg }}</small></div>
+    <div class="v-bilgi">
+      <h3>{{ e.Ad }}</h3>
+      <p>{% if e.Sanatci %}{{ e.Sanatci }} · {% endif %}{{ e.Baslangic }}{% if e.Yer %} · {{ e.Yer }}{% endif %}</p>
+      {% if e.Oturum_Sayisi > 1 %}<p class="v-seri">{{ e.Oturum_Sayisi }} oturum, her hafta</p>{% endif %}
+      <div class="v-yer{% if e.yer.az %} az{% endif %}{% if e.yer.dolu %} dolu{% endif %}">
+        {% if e.yer.oran is not none %}<div class="v-cubuk"><div style="width:{{ e.yer.oran }}%"></div></div>{% endif %}
+        <span>{{ e.yer.metin }}</span></div>
+    </div>
+  </div>
+</a>

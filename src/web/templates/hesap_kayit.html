@@ -1,0 +1,18 @@
+{% extends '_hesap_kabuk.html' %}{% block baslik %}Hesap oluştur{% endblock %}
+{% block manset %}Bir kez<br>kaydol<em>.</em>{% endblock %}
+{% block kart %}
+<h2>Hesap oluştur</h2>
+<form method="post" class="v-form">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input class="gizli" name="web_sitesi" tabindex="-1" autocomplete="off">
+  <div class="v-iki"><label class="v-alan">Ad<input name="ad" required maxlength="60" autocomplete="given-name" value="{{ request.form.ad }}"></label>
+    <label class="v-alan">Soyad<input name="soyad" required maxlength="60" autocomplete="family-name" value="{{ request.form.soyad }}"></label></div>
+  <label class="v-alan">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required value="{{ request.form.telefon }}"></label>
+  <div class="v-iki"><label class="v-alan">Şifre<input name="sifre" type="password" minlength="8" autocomplete="new-password" required><small>En az 8 karakter</small></label>
+    <label class="v-alan">Şifre (tekrar)<input name="sifre2" type="password" minlength="8" autocomplete="new-password" required></label></div>
+  <label class="onay"><input type="checkbox" name="aydinlatma" value="1" required> <span>Aydınlatma metnini okudum.</span></label>
+  <details class="v-aydinlatma"><summary>Aydınlatma metni</summary><p>Hesap için ad, soyad ve cep telefonu numaran alınır. Telefon numaran yalnızca giriş yapman için kullanılır; SMS ya da reklam gönderilmez, kimseyle paylaşılmaz. Şifren okunamaz bir özet (hash) olarak saklanır. Yüz tanıma isteğe bağlıdır; seçersen fotoğrafın saklanmaz, yalnızca 128 sayılık bir yüz izi tutulur ve etkinlikten sonra silinir. Hesabını ve bütün verilerini istediğin an "Hesabım" sayfasından silebilirsin.</p></details>
+  <button class="btn v-btn genis">Hesabımı oluştur</button>
+</form>
+{% endblock %}
+{% block kocan %}<span>Zaten hesabın var mı?</span><a class="v-kocan-btn" href="{{ url_for('panel.giris', sonra=request.args.sonra) }}">Giriş yap</a>{% endblock %}

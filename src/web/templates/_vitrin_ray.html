@@ -1,0 +1,8 @@
+<section class="v-ray" aria-label="{{ ray_baslik }}">
+  <div class="v-ray-bas">
+    <h2>{{ ray_baslik }}</h2>{% if ray_alt %}<span class="v-ray-alt">{{ ray_alt }}</span>{% endif %}
+    {% if ray_link %}<a class="v-tumu" href="{{ ray_link }}">Tümü</a>{% endif %}
+    <div class="v-ok"><button type="button" data-yon="-1" aria-label="{{ ray_baslik }}: öncekiler">‹</button><button type="button" data-yon="1" aria-label="{{ ray_baslik }}: sonrakiler">›</button></div>
+  </div>
+  <div class="v-ray-sirt" tabindex="0">{% for e in ray_liste %}{% include '_vitrin_kart.html' %}{% endfor %}</div>
+</section>

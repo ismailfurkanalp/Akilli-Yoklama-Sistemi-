@@ -1,0 +1,25 @@
+{% extends 'taban.html' %}{% block baslik %}Kişiler{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Kişiler</h1><div class="alt-baslik">{{ kisiler|length }} kişi · {{ kisiler|selectattr('Yuz_Kayitli')|list|length }} kişi yüzle, diğerleri QR kodla giriş yapar</div></div>
+  <form class="form-satir"><input name="ara" value="{{ ara }}" placeholder="İsimle ara…"><button class="btn ikinci">Ara</button></form></div>
+<div class="kart"><h2>Yeni kişi ekle</h2>
+  <form method="post" class="form-satir">{{ a.csrf() }}
+    <label class="alan">Ad<input name="ad" required></label>
+    <label class="alan">Soyad<input name="soyad" required></label>
+    <label class="alan">Rol<select name="rol">{% for r in roller %}<option>{{ r }}</option>{% endfor %}</select></label>
+    <button class="btn">{{ a.ikon('arti', 17, '#141414') }}Ekle</button>
+  </form>
+  <p class="not">Yüz tanıma isteğe bağlıdır. Kişi açık rıza verirse “Yüz kaydı”na basın (kamera penceresi önce rızayı sorar); vermezse “QR kartı”nı yazdırıp verin.</p></div>
+<div class="kart" style="padding:8px 20px">
+  <table><tr><th>No</th><th>Ad Soyad</th><th>Rol</th><th>Giriş yöntemi</th><th></th></tr>
+  {% for k in kisiler %}<tr>
+    <td class="soluk say">#{{ k.Kullanici_ID }}</td><td>{{ a.kisi(k) }}</td><td><span class="etiket e-g">{{ k.Rol }}</span></td>
+    <td>{% if k.Yuz_Kayitli %}<span class="etiket e-y">Yüz</span> {% endif %}{% if k.QR_Var %}<span class="etiket e-m">QR</span>{% endif %}{% if not k.Yuz_Kayitli and not k.QR_Var %}<span class="etiket e-k">Henüz yok</span>{% endif %}</td>
+    <td><div class="islemler">
+      <form method="post" action="{{ url_for('panel.yuz_kaydi', kid=k.Kullanici_ID) }}">{{ a.csrf() }}<button class="btn kucuk{% if k.Yuz_Kayitli %} ikinci{% endif %}">{{ 'Yüzü yenile' if k.Yuz_Kayitli else 'Yüz kaydı' }}</button></form>
+      <a class="btn kucuk ikinci" href="{{ url_for('panel.qr_karti', kid=k.Kullanici_ID) }}">QR kartı</a>
+      <a class="btn kucuk ikinci" href="{{ url_for('panel.kisi_duzenle', kid=k.Kullanici_ID) }}">Düzenle</a>
+      <form method="post" action="{{ url_for('panel.kisi_sil', kid=k.Kullanici_ID) }}" onsubmit="return confirm('{{ k.Ad }} {{ k.Soyad }} ve tüm giriş/çıkış kayıtları silinsin mi? Geri alınamaz.')">{{ a.csrf() }}<button class="btn kucuk tehlike">Sil</button></form>
+    </div></td></tr>
+  {% else %}<tr><td colspan="5" class="bos">Kayıtlı kişi yok.</td></tr>{% endfor %}</table></div>
+{% endblock %}

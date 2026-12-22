@@ -1,10 +1,3 @@
-"""Yeni kullanıcı ve yüz kaydı (6. hafta: Backend I).
-
-Kullanım (proje klasöründe, sanal ortam açıkken):
-    python -m src.kayit              -> yeni kişi ekler
-    python -m src.kayit --id 3       -> 3 numaralı kişinin yüzünü yeniden kaydeder
-    python -m src.kayit --liste      -> kayıtlı kişileri listeler
-"""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +8,7 @@ import cv2
 from src import config, database as db, ekran, kamera as kmr, yuz_isleme as yi
 
 PENCERE = "Yuz Kaydi"
-MIN_YUZ_ALANI = 90 * 90      # Bundan küçük yüzler (uzakta duran kişi) örnek olarak alınmaz
+MIN_YUZ_ALANI = 90 * 90
 
 
 def _secim_sor(soru: str, secenekler: tuple[str, ...]) -> str:
@@ -37,7 +30,6 @@ def _bos_olmayan(soru: str) -> str:
 
 
 def ornek_topla(kisi_adi: str, adet: int = config.KAYIT_ORNEK_SAYISI) -> list | None:
-    """Kameradan 'adet' kadar yüz vektörü toplar. İptal edilirse None döner."""
     kamera = kmr.kamera_ac()
     if kamera is None:
         return None
@@ -51,7 +43,7 @@ def ornek_topla(kisi_adi: str, adet: int = config.KAYIT_ORNEK_SAYISI) -> list | 
             if not ok:
                 print("HATA: Kameradan görüntü alınamadı.")
                 return None
-            kare = cv2.flip(kare, 1)               # ayna görüntüsü: kullanıcı için daha doğal
+            kare = cv2.flip(kare, 1)
             yuzler = yi.yuzleri_bul(kare, vektor_cikar=False)
 
             uygun = len(yuzler) == 1 and yuzler[0].alan >= MIN_YUZ_ALANI
@@ -79,13 +71,13 @@ def ornek_topla(kisi_adi: str, adet: int = config.KAYIT_ORNEK_SAYISI) -> list | 
             cv2.imshow(PENCERE, ekran.yazilar_ciz(kare, yazilar))
 
             tus = cv2.waitKey(1) & 0xFF
-            if tus == 27:                           # ESC
+            if tus == 27:
                 return None
-            if tus == 32:                           # BOŞLUK
+            if tus == 32:
                 if not uygun:
                     durum, durum_renk = "Örnek alınamadı: " + ipucu, ekran.KIRMIZI
                     continue
-                yuz = yi.yuzleri_bul(kare)          # bu kez vektörüyle birlikte
+                yuz = yi.yuzleri_bul(kare)
                 if len(yuz) == 1 and yuz[0].vektor is not None:
                     ornekler.append(yuz[0].vektor)
                     durum, durum_renk = f"Örnek {len(ornekler)} alındı", ekran.YESIL
@@ -98,7 +90,6 @@ def ornek_topla(kisi_adi: str, adet: int = config.KAYIT_ORNEK_SAYISI) -> list | 
 
 
 def benzer_kayit_var_mi(vektor, haric_id: int | None = None) -> dict | None:
-    """Bu yüz başka bir isimle zaten kayıtlı mı? (aynı kişinin iki kez kaydedilmesini önler)"""
     kisiler, matris = db.tum_yuz_vektorleri()
     i, mesafe = yi.en_yakin_eslesme(vektor, matris)
     if i is not None and kisiler[i]["Kullanici_ID"] != haric_id:
@@ -110,12 +101,32 @@ def _onay(soru: str) -> bool:
     return input(f"{soru} (e/h): ").strip().lower() in ("e", "evet", "y")
 
 
+RIZA_METNI = """
+--- AÇIK RIZA ---
+{ad} için yüz görüntüsünden 128 sayılık bir yüz vektörü çıkarılacak ve yalnızca
+giriş/yoklama kaydı amacıyla saklanacaktır. Fotoğraf saklanmaz. Yüz tanıma isteğe bağlıdır:
+kişi istemezse QR kodla giriş yapabilir ve rızasını istediği an geri çekebilir
+(panelde Kişiler > Yüz verisini sil). Rıza vermemek hiçbir hakkın kaybına yol açmaz.
+"""
+
+
+def riza_al(ad: str) -> bool:
+    print(RIZA_METNI.format(ad=ad))
+    return _onay(f"{ad} yüz verisinin bu amaçla işlenmesine açık rıza veriyor mu?")
+
+
 def yeni_kayit() -> None:
     print("\n=== YENİ KULLANICI KAYDI ===")
     ad = _bos_olmayan("Ad     : ")
     soyad = _bos_olmayan("Soyad  : ")
     print("Rol:")
     rol = _secim_sor("Seçiminiz", config.ROLLER)
+
+    if not riza_al(f"{ad} {soyad}"):
+        kid = db.kullanici_ekle(ad, soyad, rol)
+        print(f"\nKaydedildi (yüz verisi alınmadı): {ad} {soyad} ({rol}) - Kullanıcı ID: {kid}\n"
+              "Giriş için panelde Kişiler > QR kartı yazdırın.")
+        return
 
     print("\nYüz modeli yükleniyor...")
     ornekler = ornek_topla(f"{ad} {soyad}")
@@ -142,7 +153,11 @@ def yuz_yenile(kullanici_id: int) -> None:
         print(f"HATA: {kullanici_id} numaralı kullanıcı bulunamadı.")
         return
     ad = f"{kisi['Ad']} {kisi['Soyad']}"
-    print(f"\n=== YÜZ GÜNCELLEME: {ad} ===\nYüz modeli yükleniyor...")
+    print(f"\n=== YÜZ KAYDI: {ad} ===")
+    if not riza_al(ad):
+        print("Rıza verilmedi, yüz verisi alınmadı. Giriş için panelden QR kartı yazdırın.")
+        return
+    print("Yüz modeli yükleniyor...")
     ornekler = ornek_topla(ad)
     if not ornekler:
         print("İptal edildi, eski yüz kaydı korundu.")
@@ -161,10 +176,10 @@ def listele() -> None:
     if not kisiler:
         print("Kayıtlı kullanıcı yok.")
         return
-    print(f"\n{'ID':>4}  {'Ad Soyad':<30} {'Rol':<10} Yüz")
+    print(f"\n{'ID':>4}  {'Ad Soyad':<30} {'Rol':<10} {'Yüz':<5} QR")
     for k in kisiler:
         print(f"{k['Kullanici_ID']:>4}  {k['Ad'] + ' ' + k['Soyad']:<30} {k['Rol']:<10} "
-              f"{'var' if k['Yuz_Kayitli'] else 'YOK'}")
+              f"{'var' if k['Yuz_Kayitli'] else 'yok':<5} {'var' if k['QR_Var'] else 'yok'}")
 
 
 def main(argv=None) -> int:

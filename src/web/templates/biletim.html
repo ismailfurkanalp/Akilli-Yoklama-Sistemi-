@@ -1,0 +1,21 @@
+{% extends '_vitrin_taban.html' %}{% block baslik %}Biletim{% endblock %}
+{% block bas %}<meta name="robots" content="noindex">{% endblock %}
+{% block icerik %}
+<div class="v-cuzdan">
+  <div class="v-cuzdan-ust"><h1>Biletlerin</h1><p>{{ kisi.Ad }} {{ kisi.Soyad }} · Bu sayfayı yer imlerine ekle; bağlantı kimseyle paylaşılmamalı.</p></div>
+
+  {% include '_biletler.html' %}
+
+  {% if not hesap_var %}
+  <form method="post" action="{{ url_for('panel.bilet_hesap', kod=kod) }}" class="v-kutu v-hesap-ac">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div><b>Bu bağlantıyı kaybetme derdi olmasın</b><span>Telefon numaranla bir şifre belirle; biletlerine her cihazdan giriş yaparak ulaş, sonraki etkinliklere tek tıkla kaydol.</span></div>
+    <label class="v-alan">Cep telefonu<input name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required></label>
+    <div class="v-iki"><label class="v-alan">Şifre<input name="sifre" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="v-alan">Şifre (tekrar)<input name="sifre2" type="password" minlength="8" autocomplete="new-password" required></label></div>
+    <button class="btn v-btn genis">Hesabımı oluştur</button>
+  </form>
+  {% endif %}
+  <p class="v-alt-not orta">{% if yuz_kayitli %}Yüz verin, son etkinliğin bittikten sonra kendiliğinden silinir. <a href="{{ url_for('panel.yuz_tanit', kod=kod) }}">Şimdi silmek ya da yenilemek için</a>{% else %}Yüz tanıtmak isteğe bağlıdır; QR kodun her zaman yeterli.{% endif %}</p>
+</div>
+{% endblock %}

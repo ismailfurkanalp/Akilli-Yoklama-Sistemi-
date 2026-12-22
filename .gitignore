@@ -1,7 +1,11 @@
 .venv/
 __pycache__/
 *.pyc
-data/*.db
+data/
+*.db
+*.db-wal
+*.db-shm
 kurulum_log.txt
 ortam_raporu.txt
+video/
 .vscode/

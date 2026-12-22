@@ -1,0 +1,91 @@
+html[data-tema] {
+  --vurgu: #FFC800;
+  --vurgu-acik: #FFD633;
+  --vurgu-yazi: #141414;
+  --pembe: var(--vurgu);
+  --yesil: #098F66;
+  --kirmizi: #EF4444;
+  --sari: #FFC800;
+}
+
+html[data-tema="koyu"] {
+  color-scheme: dark;
+  --ust-zemin: #141414;
+  --kagit: #141414;
+  --yuzey: #1F1F1F;
+  --yuzey-2: #2A2A2A;
+  --erik: #242424;
+  --erik-2: #2C2C2C;
+  --erik-3: #BFC0C4;
+  --murekkep: #FFFFFF;
+  --soluk: #BFC0C4;
+  --soluk-2: #989BA1;
+  --cizgi: rgba(191, 192, 196, .14);
+  --pembe-k: #FFDD64;
+  --pembe-a: rgba(255, 200, 0, .14);
+  --amber: #FFDD64;
+  --gri-a: rgba(191, 192, 196, .08);
+  --yesil-k: #3CCB98; --yesil-a: rgba(9, 143, 102, .22);
+  --sari-k: #FFDD64; --sari-a: rgba(255, 200, 0, .14);
+  --kirmizi-k: #FF8A8A; --kirmizi-a: rgba(239, 68, 68, .18);
+  --mavi: #BFC0C4; --mavi-k: #BFC0C4; --mavi-a: rgba(191, 192, 196, .12);
+  --amber-a: rgba(255, 200, 0, .14);
+}
+
+html[data-tema="acik"] {
+  color-scheme: light;
+  --ust-zemin: #FFFFFF;
+  --kagit: #F4F4F5;
+  --yuzey: #FFFFFF;
+  --yuzey-2: #FFFFFF;
+  --erik: #141414;
+  --erik-2: #242424;
+  --erik-3: #3A3B3F;
+  --murekkep: #141414;
+  --soluk: #5E6066;
+  --soluk-2: #7A7D84;
+  --cizgi: #E2E3E5;
+  --pembe-k: #8A6400;
+  --pembe-a: #FFF4CC;
+  --amber: #FFC800;
+  --gri-a: #EDEDEF;
+  --yesil-k: #07734F; --yesil-a: #DDF3EA;
+  --sari-k: #8A6400; --sari-a: #FFF4CC;
+  --kirmizi-k: #B42323; --kirmizi-a: #FDE6E6;
+  --mavi: #5E6066; --mavi-k: #5E6066; --mavi-a: #EDEDEF;
+  --amber-a: #FFF4CC;
+}
+
+html[data-tema] body { background: var(--kagit); color: var(--murekkep) }
+html[data-tema] :focus-visible { outline-color: var(--vurgu) }
+
+html[data-tema] .btn:not(.ikinci):not(.tehlike), html[data-tema] .v-btn, html[data-tema] .v-rozet:not(.yuz):not(.gri),
+html[data-tema] .v-menu .v-hesap i { color: var(--vurgu-yazi) }
+html[data-tema] .btn:not(.ikinci):not(.tehlike):hover, html[data-tema] .v-btn:hover, html[data-tema] .v-rozet:not(.yuz):not(.gri):hover {
+  background: var(--vurgu-acik); color: var(--vurgu-yazi) }
+html[data-tema] .v-menu .v-hesap b { background: var(--murekkep); color: var(--kagit) }
+
+html[data-tema] input, html[data-tema] select, html[data-tema] textarea {
+  background: var(--yuzey-2); border-color: var(--cizgi); color: var(--murekkep) }
+html[data-tema="acik"] input, html[data-tema="acik"] select { border-color: #D4D5D8 }
+html[data-tema] input::placeholder { color: var(--soluk-2) }
+html[data-tema] input:disabled { background: var(--gri-a); color: var(--soluk) }
+html[data-tema] input[type=checkbox] { accent-color: var(--vurgu) }
+html[data-tema] .alan { color: var(--soluk) }
+html[data-tema] .btn.ikinci { background: var(--yuzey-2); color: var(--murekkep); border-color: var(--cizgi) }
+html[data-tema] .btn.ikinci:hover { background: var(--gri-a) }
+html[data-tema="koyu"] .btn.tehlike { background: transparent; color: var(--kirmizi-k); border-color: rgba(255, 138, 138, .4) }
+html[data-tema] .btn:disabled { background: var(--gri-a); color: var(--soluk) }
+html[data-tema="koyu"] .mesaj.tamam { border-color: rgba(60, 203, 152, .35) }
+html[data-tema="koyu"] .mesaj.hata { border-color: rgba(255, 138, 138, .35) }
+html[data-tema] .kart h2, html[data-tema] .kart h3 { color: var(--murekkep) }
+html[data-tema] .kart img[alt*="QR"], html[data-tema] .kart canvas { background: #fff; border-radius: 12px; padding: 8px }
+
+.tema-dugme { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--cizgi); background: transparent; color: var(--murekkep);
+  display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0 }
+.tema-dugme:hover { background: var(--gri-a) }
+.tema-dugme svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.tema-dugme .gunes { display: none }
+html[data-tema="acik"] .tema-dugme .gunes { display: block }
+html[data-tema="acik"] .tema-dugme .ay { display: none }
+.tema-yuzen { position: fixed; right: 14px; top: 14px; z-index: 20; background: var(--yuzey) }

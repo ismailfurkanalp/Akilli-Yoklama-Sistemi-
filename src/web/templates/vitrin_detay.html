@@ -1,0 +1,59 @@
+{% extends '_vitrin_taban.html' %}{% block baslik %}{{ e.Ad }}{% endblock %}
+{% block icerik %}{% set t = e.Tarih|takvim %}
+<a class="v-geri" href="{{ url_for('panel.vitrin') }}">← Bütün etkinlikler</a>
+<article class="v-detay">
+  <div class="v-detay-afis{% if not e.Afis %} bos{% endif %}">
+    {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="{{ e.Ad }} afişi">{% else %}<span class="v-afis-yazi">{{ e.Tur }}</span>{% endif %}</div>
+  <div class="v-detay-govde">
+    <span class="v-sahne-ust koyu">{{ e.Tur }}{% if seri|length > 1 %} · {{ seri|length }} oturumluk seri{% endif %}</span>
+    <h1>{{ e.Ad }}</h1>
+    {% if e.Sanatci %}<p class="v-sanatci">{{ e.Sanatci }}</p>{% endif %}
+
+    <dl class="v-olgular">
+      <div><dt>Tarih</dt><dd>{{ t.uzun }}</dd></div>
+      <div><dt>Saat</dt><dd>{{ e.Baslangic }}–{{ e.Bitis }}</dd></div>
+      <div><dt>Kapılar</dt><dd>{{ kapi }}</dd></div>
+      {% if e.Yer %}<div><dt>Yer</dt><dd>{{ e.Yer }}</dd></div>{% endif %}
+    </dl>
+
+    {% if not bitti %}
+    <div class="v-sayac" id="sayac" data-hedef="{{ baslangic_iso }}" aria-live="off">
+      <div><b id="s-g">–</b><span>gün</span></div><div><b id="s-s">–</b><span>saat</span></div><div><b id="s-d">–</b><span>dakika</span></div><div><b id="s-n">–</b><span>saniye</span></div>
+    </div>
+    {% endif %}
+
+    <div class="v-kutu">
+      <div class="v-yer buyuk{% if yer.az %} az{% endif %}{% if yer.dolu %} dolu{% endif %}">
+        <div class="v-yer-ust"><span>{{ yer.metin }}</span>{% if e.Kapasite %}<small>{{ e.Kayitli }} / {{ e.Kapasite }} kayıt</small>{% endif %}</div>
+        {% if yer.oran is not none %}<div class="v-cubuk"><div style="width:{{ yer.oran }}%"></div></div>{% endif %}</div>
+      {% if bilet_turleri|length > 1 %}<div class="v-bilet-turleri"><span>Bilet türleri</span>{% for b in bilet_turleri %}<i>{{ b }}</i>{% endfor %}</div>{% endif %}
+      {% if bitti %}<p class="v-uyari">Bu etkinlik sona erdi.</p>
+      {% elif yer.dolu %}<p class="v-uyari">Kontenjan doldu, yeni kayıt alınmıyor.</p>
+      {% elif zaten %}<a class="btn v-btn genis" href="{{ url_for('panel.hesabim') }}">✓ Kayıtlısın · biletini gör</a>
+      {% elif kayit_acik %}<a class="btn v-btn genis" href="{{ url_for('panel.online_kayit', kod=e.Kayit_Kodu) }}">{{ 'Tek tıkla kaydol' if oturum_katilimci else 'Kaydol, sırada bekleme' }}</a>
+        <p class="v-alt-not">Ücretsiz kayıt. Kişisel QR biletin hemen gelir; istersen yüzünü tanıtıp kapıdan kameraya bakarak girersin.</p>
+      {% else %}<p class="v-uyari">Online kayıt şu an kapalı. Bilgi için düzenleyiciye başvurun.</p>{% endif %}
+    </div>
+
+    {% if e.Aciklama %}<div class="v-aciklama">{% for p in e.Aciklama.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+
+    {% if seri|length > 1 %}<div class="v-oturumlar"><h2>Oturumlar</h2><ul>
+      {% for o in seri %}{% set ot = o.Tarih|takvim %}<li{% if o not in kalan_oturumlar %} class="gecti"{% endif %}><b>{{ ot.kisa }}</b><span>{{ o.Baslangic }}–{{ o.Bitis }}</span></li>{% endfor %}</ul>
+      <p class="v-alt-not">Tek kayıt bütün oturumlar için geçerlidir.</p></div>{% endif %}
+  </div>
+</article>
+{% endblock %}
+{% block son %}{% if not bitti %}<script>
+(() => {
+  const k = document.getElementById('sayac'), hedef = new Date(k.dataset.hedef).getTime();
+  const yaz = (id, n) => { document.getElementById(id).textContent = String(n).padStart(2, '0'); };
+  function adim() {
+    let fark = Math.max(0, Math.floor((hedef - Date.now()) / 1000));
+    if (fark === 0) { k.innerHTML = '<p class="v-basladi"><i class="v-nabiz"></i>Etkinlik başladı, kapılar açık</p>'; return; }
+    yaz('s-g', Math.floor(fark / 86400)); yaz('s-s', Math.floor(fark % 86400 / 3600));
+    yaz('s-d', Math.floor(fark % 3600 / 60)); yaz('s-n', fark % 60);
+    setTimeout(adim, 1000);
+  }
+  adim();
+})();
+</script>{% endif %}{% endblock %}

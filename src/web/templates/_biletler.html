@@ -1,0 +1,24 @@
+  {% for b in yaklasan %}{% set t = b.Tarih|takvim %}
+  <article class="v-bilet{% if b.simdi_acik %} acik{% endif %}">
+    <div class="v-bilet-afis{% if not b.Afis %} bos{% endif %}">{% if b.Afis %}<img src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="">{% endif %}
+      <span class="v-tur">{{ b.Tur }}</span>{% if b.Bilet_Turu != 'Normal' %}<span class="v-bilet-turu">{{ b.Bilet_Turu }}</span>{% endif %}</div>
+    <div class="v-bilet-bilgi">
+      <h2>{{ b.Ad }}</h2>{% if b.Sanatci %}<p class="v-sanatci kucuk">{{ b.Sanatci }}</p>{% endif %}
+      <dl><div><dt>Tarih</dt><dd>{{ t.kisa }}</dd></div><div><dt>Saat</dt><dd>{{ b.Baslangic }}</dd></div><div><dt>Kapılar</dt><dd>{{ b.kapi }}</dd></div>{% if b.Yer %}<div class="tam"><dt>Yer</dt><dd>{{ b.Yer }}</dd></div>{% endif %}</dl>
+      {% if b.simdi_acik %}<p class="v-kapilar-acik"><i class="v-nabiz"></i>{% if b.Geldi %}Giriş yaptın, iyi eğlenceler!{% elif yuz_kayitli %}Kapılar açık: hızlı geçişten kameraya bak{% else %}Kapılar açık: QR kodunu kameraya göster{% endif %}</p>{% endif %}
+    </div>
+    <div class="v-delik" aria-hidden="true"></div>
+    <div class="v-bilet-qr">
+      {% if loop.first %}<img src="data:image/png;base64,{{ qr_resmi }}" alt="Kişisel giriş QR kodu">
+      {% else %}<p class="v-alt-not">Aynı QR kodu bütün etkinliklerinde geçerli.</p>{% endif %}
+      {% if yuz_kayitli %}<span class="v-rozet yuz">✓ Yüzle hızlı geçiş açık</span>
+      {% else %}<a class="v-rozet" href="{{ url_for('panel.yuz_tanit', kod=kod) }}">⚡ Yüzünü tanıt, sırada bekleme</a>{% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="v-bos"><h3>Yaklaşan biletin yok</h3><p><a href="{{ url_for('panel.vitrin') }}">Etkinliklere göz at</a></p></div>
+  {% endfor %}
+
+  {% if gecmis %}<details class="v-gecmis"><summary>Geçmiş etkinliklerin ({{ gecmis|length }})</summary><ul>
+    {% for b in gecmis %}<li><span>{{ (b.Tarih|takvim).kisa }}</span><b>{{ b.Ad }}</b>{% if b.Geldi %}<i class="geldi">Katıldın</i>{% else %}<i>Gelmedin</i>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+

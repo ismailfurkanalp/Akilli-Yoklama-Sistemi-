@@ -1,0 +1,24 @@
+{% extends 'taban.html' %}{% block baslik %}Mesai Raporu{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Günlük mesai raporu</h1>
+  <div class="alt-baslik">{{ o.gun.strftime('%d.%m.%Y') }} · Mesai {{ ayar.mesai_baslangic }}–{{ ayar.mesai_bitis }} · geç kalma toleransı {{ ayar.tolerans_dk }} dk</div></div>
+  <form class="form-satir yazdirma">
+    <input type="date" name="tarih" value="{{ o.gun.isoformat() }}">
+    <select name="rol"><option value="">Tüm roller</option>{% for r in roller %}<option{% if r == rol %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    <button class="btn ikinci">Göster</button><button type="button" class="btn" onclick="window.print()">Yazdır / PDF</button></form></div>
+<div class="sayilar">
+  <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Gelen</div><div class="v say">{{ o.gelen }}</div></div>
+  <div class="kart sayi"><div class="k"><div class="ic s">{{ a.ikon('saat') }}</div>Geç kalan</div><div class="v say">{{ o.gec }}</div></div>
+  <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('erken') }}</div>Erken çıkan</div><div class="v say">{{ o.erken }}</div></div>
+  <div class="kart sayi"><div class="k"><div class="ic k">{{ a.ikon('yok') }}</div>Gelmeyen</div><div class="v say">{{ o.gelmeyen }}</div></div>
+</div>
+<div class="kart" style="padding:8px 20px">
+  <table><tr><th>Ad Soyad</th><th>Rol</th><th>İlk giriş</th><th>Son çıkış</th><th>Çalışma</th><th>Geç</th><th>Erken çıkış</th><th>Durum</th></tr>
+  {% for s in o.satirlar %}<tr><td>{{ a.kisi(s) }}</td><td><span class="etiket e-g">{{ s.Rol }}</span></td>
+    <td class="say">{{ s.ilk_giris or '—' }}</td><td class="say">{{ s.son_cikis or '—' }}</td><td class="say">{{ s.calisma_dk|sure }}</td>
+    <td>{% if s.gec_dk %}<span class="etiket e-s">{{ s.gec_dk|sure }}</span>{% else %}<span class="soluk">—</span>{% endif %}</td>
+    <td>{% if s.erken_dk %}<span class="etiket e-m">{{ s.erken_dk|sure }}</span>{% else %}<span class="soluk">—</span>{% endif %}</td>
+    <td>{{ a.durum(s.durum) }}</td></tr>
+  {% else %}<tr><td colspan="8" class="bos">Kayıtlı kişi yok.</td></tr>{% endfor %}</table></div>
+<p class="not">Çalışma süresi her girişten sonraki çıkışa kadar toplanır; bugün içeride olanlar için şu ana kadar sayılır.</p>
+{% endblock %}

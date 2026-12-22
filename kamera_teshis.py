@@ -1,6 +1,3 @@
-"""Kamera teşhisi: hangi kamera numarasında GERÇEK görüntü var?
-Fotoğraf kaydetmez; yalnızca sayısal ölçümleri kamera_teshis.txt dosyasına yazar.
-Çalıştırma: kamera_teshis.bat"""
 import subprocess
 import sys
 import time
@@ -18,7 +15,6 @@ def yaz(s=""):
     sat.append(str(s))
 
 
-# 1) Windows'un gördüğü kamera aygıtları
 yaz("=== Windows kamera aygitlari ===")
 try:
     cikti = subprocess.run(
@@ -30,7 +26,6 @@ try:
 except Exception as e:
     yaz(f"Aygit listesi alinamadi: {e}")
 
-# 2) Windows gizlilik ayarları (kamera izni)
 yaz("\n=== Kamera gizlilik ayarlari ===")
 try:
     import winreg
@@ -47,7 +42,6 @@ except Exception as e:
     yaz(f"Ayarlar okunamadi: {e}")
 
 
-# 3) Her kamera numarası ve iki farklı Windows sürücü arayüzü için görüntü ölçümü
 def olc(index, backend, ad):
     kam = cv2.VideoCapture(index, backend)
     if not kam.isOpened():
@@ -55,7 +49,7 @@ def olc(index, backend, ad):
     try:
         kareler = []
         bas = time.time()
-        while time.time() - bas < 3 and len(kareler) < 30:   # kameranın ısınması için ~3 sn
+        while time.time() - bas < 3 and len(kareler) < 30:
             ok, k = kam.read()
             if ok and k is not None:
                 kareler.append(cv2.cvtColor(k, cv2.COLOR_BGR2GRAY).astype(np.float32))

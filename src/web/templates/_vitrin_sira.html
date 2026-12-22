@@ -1,0 +1,10 @@
+<section class="v-sira" aria-label="En çok ilgi görenler">
+  <div class="v-ray-bas"><h2>En çok ilgi görenler</h2><span class="v-ray-alt">kayıt sayısına göre</span></div>
+  <ol>{% for e in sira_liste %}{% set t = e.Tarih|takvim %}
+    <li><a href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">
+      <span class="v-no" aria-hidden="true">{{ loop.index }}</span>
+      <span class="v-mini{% if not e.Afis %} bos{% endif %}">{% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="" loading="lazy">{% endif %}</span>
+      <span class="v-sira-bilgi"><b>{{ e.Ad }}</b><small>{% if e.Sanatci %}{{ e.Sanatci }} · {% endif %}{{ t.kisa }}, {{ e.Baslangic }}</small></span>
+      <span class="v-sira-say{% if e.yer.az %} az{% endif %}">{{ e.Kayitli }} <small>kayıt</small></span>
+    </a></li>{% endfor %}</ol>
+</section>

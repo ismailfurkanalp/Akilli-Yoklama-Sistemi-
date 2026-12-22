@@ -1,0 +1,14 @@
+{% extends '_mobil.html' %}{% block baslik %}Kayıt tamam{% endblock %}
+{% block icerik %}
+{% include '_seri_bilgi.html' %}
+<div class="kart" style="text-align:center">
+  <div class="etiket e-y" style="font-size:14px">✓ Kaydınız alındı</div>
+  <h2 style="justify-content:center;margin:12px 0 4px">{{ kisi.Ad }} {{ kisi.Soyad }}</h2>
+  <p class="soluk" style="margin:0 0 6px">Bu sizin giriş kodunuz. <b>Ekran görüntüsünü alın</b> ve girişte kameraya gösterin.</p>
+  <img src="data:image/png;base64,{{ qr_resmi }}" alt="Giriş QR kodu" style="width:240px;height:240px">
+  <a class="btn" href="{{ url_for('panel.yuz_tanit', kod=qr) }}" style="margin:6px 0 10px;{% if not yuz_istiyor %}background:var(--yuzey-2);color:var(--murekkep);border:1px solid var(--cizgi){% endif %}">⚡ Yüzümü tanıt, sırada beklemeyeyim</a>
+  <p style="font-size:13.5px;margin:0">İsteğe bağlı: telefonunla 5 selfie çekersin, kapıda hızlı geçiş şeridinden kameraya bakıp girersin. İstemezsen bu QR yeterli.</p>
+  <a href="{{ url_for('panel.biletim', kod=qr) }}" style="font-weight:700;display:inline-block;margin-top:12px">Biletimi aç →</a>
+  <p class="not">Kodu kimseyle paylaşmayın. Kaybederseniz görevli yenisini verir.</p>
+</div>
+{% endblock %}

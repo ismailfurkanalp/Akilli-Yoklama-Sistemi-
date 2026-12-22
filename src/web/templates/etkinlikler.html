@@ -1,0 +1,18 @@
+{% extends 'taban.html' %}{% block baslik %}Etkinlikler{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Etkinlikler</h1><div class="alt-baslik">Konferans, seminer, kurs, atölye, konser… Etkinlik sürerken kameradan geçen herkes o etkinliğin yoklamasına yazılır.</div></div>
+  <form class="form-satir"><input type="date" name="baslangic" value="{{ bas.isoformat() }}"><input type="date" name="bitis" value="{{ bit.isoformat() }}"><button class="btn ikinci">Göster</button></form></div>
+<div class="kart"><h2>Yeni etkinlik</h2>{% set bugun_iso = bugun.isoformat() %}{% with e=None %}{% include '_etkinlik_form.html' %}{% endwith %}
+  <p class="not">Online kayıt açıksa katılımcılar telefonlarından kaydolur ve yalnızca kayıtlılar beklenir. Başlangıçtan {{ erken }} dakika önce gelenler de etkinliğe sayılır. “Tekrar” seçilirse (kurs, atölye) her hafta aynı saatte bir oturum oluşturulur.</p></div>
+<div class="kart" style="padding:8px 20px">
+  <table><tr><th>Tarih</th><th>Saat</th><th>Etkinlik</th><th>Tür</th><th>Yer</th><th class="sag">Kayıtlı</th><th class="sag">Gelen</th><th></th></tr>
+  {% for e in liste %}<tr>
+    <td class="say">{{ e.Tarih|tarih }}</td><td class="say tek">{{ e.Baslangic }}–{{ e.Bitis }}</td>
+    <td><a href="{{ url_for('panel.etkinlik', eid=e.Etkinlik_ID) }}"><b>{{ e.Ad }}</b></a>{% if e.Etkinlik_ID == aktif_id %} <span class="etiket e-y">● Şu an</span>{% endif %}</td>
+    <td><span class="etiket e-g">{{ e.Tur }}</span>{% if e.Kayit_Acik %} <span class="etiket e-y">Kayıt açık</span>{% endif %}</td>
+    <td class="soluk">{{ e.Yer or '—' }}</td>
+    <td class="sag say tek">{{ e.Kayitli if (e.Kayitli or e.Kayit_Acik) else '—' }}{% if e.Kapasite %}<span class="soluk"> / {{ e.Kapasite }}</span>{% endif %}</td>
+    <td class="sag say"><b>{{ e.Katilan }}</b></td>
+    <td class="sag"><a class="btn kucuk ikinci" href="{{ url_for('panel.etkinlik', eid=e.Etkinlik_ID) }}">Yoklama listesi</a></td></tr>
+  {% else %}<tr><td colspan="8" class="bos">Bu aralıkta etkinlik yok. Yukarıdan ekleyin.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Açık rıza formu · {{ kisi.Ad }} {{ kisi.Soyad }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+<style>body{background:#fff;max-width:720px;margin:0 auto;padding:40px;line-height:1.6}h1{font-size:22px;margin-bottom:4px}
+.imza{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px}.imza div{border-top:1px solid #333;padding-top:6px;font-size:14px}
+.secim{margin:18px 0;font-size:15px}.secim div{margin:8px 0}@media print{.yazdirma{display:none}body{padding:0}}</style></head>
+<body>
+<h1>Yüz Verisinin İşlenmesine İlişkin Aydınlatma ve Açık Rıza Formu</h1>
+<p class="soluk">{{ kurum_adi }} · Akıllı Yoklama Sistemi</p>
+<p><b>Ad Soyad:</b> {{ kisi.Ad }} {{ kisi.Soyad }} &nbsp; · &nbsp; <b>Rol:</b> {{ kisi.Rol }} &nbsp; · &nbsp; <b>No:</b> {{ kisi.Kullanici_ID }}</p>
+<p><b>Ne işlenir?</b> Yüz görüntünüzden çıkarılan 128 sayılık bir yüz vektörü. Fotoğrafınız kaydedilmez; bu sayılardan fotoğrafınız geri elde edilemez.</p>
+<p><b>Ne amaçla?</b> Yalnızca derse/etkinliğe giriş ve yoklama kaydının otomatik alınması.</p>
+<p><b>İsteğe bağlıdır.</b> Rıza vermezseniz size bir QR giriş kartı verilir; yoklamanız aynı şekilde alınır. Rıza vermemek hiçbir hak kaybına yol açmaz.</p>
+<p><b>Geri çekme.</b> Rızanızı istediğiniz an geri çekebilirsiniz; yüz veriniz sistemden hemen silinir. Kurumdan ayrıldığınızda da silinir.</p>
+<p><b>Saklama ve aktarım.</b> Veri kurumun kendi bilgisayarında saklanır, üçüncü kişilere aktarılmaz.</p>
+<div class="secim"><div>☐ Yüz verimin yukarıdaki amaçla işlenmesine <b>açık rıza veriyorum.</b></div>
+<div>☐ Rıza <b>vermiyorum</b>; QR giriş kartı kullanacağım.</div></div>
+<div class="imza"><div>Tarih</div><div>İmza</div></div>
+<div class="form-satir yazdirma" style="margin-top:30px"><a class="btn ikinci" href="{{ url_for('panel.kisi_duzenle', kid=kisi.Kullanici_ID) }}">← Geri</a><button class="btn" onclick="window.print()">Yazdır</button></div>
+</body></html>

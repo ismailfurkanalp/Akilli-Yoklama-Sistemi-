@@ -1,44 +1,86 @@
-# Akıllı Yoklama Sistemi (Yüz Tanıma Tabanlı)
+# Akıllı Yoklama: yüz tanıma ile etkinlik girişi
 
-Mesleki Çözümleme dersi projesi – İsmail Furkan Alp (254309042)
+Mesleki Çözümleme dersi projesi, İsmail Furkan Alp (254309042)
 
-**Projenin kısa özeti:** Yüz Tanıma Tabanlı Otomatik Yoklama Sistemi, kameralar aracılığıyla kişilerin
-yüzlerini tespit edip veri tabanındaki referans verilerle eşleştirerek giriş-çıkış saatlerini otomatik
-olarak kaydeden web tabanlı bir otomasyon projesidir.
+Konser, festival, tiyatro ve seminer gibi etkinliklerde bilet sırasını kısaltan bir giriş sistemi.
+Katılımcı online kaydolur, isterse yüzünü tanıtır. Kapıda kameraya bakınca sistem onu tanır ve girişini
+kendisi yazar. Yüzünü vermek istemeyen kişisel QR koduyla girer.
 
-## Durum (7. hafta sonu)
-- [x] Veri tabanı ve CRUD katmanı (SQLite)
-- [x] Yüz kayıt modülü (kameradan 5 örnek, ortalama 128 boyutlu vektör)
-- [x] Canlı tanıma ve otomatik yoklama (3 kare onayı, 10 dk bekleme süresi, "Bilinmeyen Kişi" uyarısı)
-- [x] 27 birim testi
-- [ ] Web yönetim paneli ve REST API (Flask) – 8.–9. hafta
+**Tanıtım videosu:** https://youtu.be/gkZZ5OfJJnM
 
-KVKK gereği fotoğraf saklanmaz; veri tabanında yalnızca yüz vektörleri tutulur.
+![Etkinlik vitrini](docs/vitrin.png)
 
-## Klasör yapısı
-```
-database/schema.sql   Veri tabanı tabloları (KULLANICI, YUZ_VEKTORU, YOKLAMA)
-src/config.py         Ayarlar (eşik değeri, bekleme süresi, kamera no)
-src/database.py       Veri tabanı CRUD fonksiyonları
-src/yuz_isleme.py     Yüz tespiti, 128 boyutlu vektör, eşleştirme
-src/kayit.py          Yeni kullanıcı + yüz kaydı
-src/tanima.py         Canlı tanıma ve otomatik yoklama döngüsü
-src/kamera.py         Kamera açma, "kamera kapalı" algılama
-src/ekran.py          Kamera penceresine Türkçe yazı çizimi
-tests/                Birim testleri (python -m unittest -v)
-data/                 yoklama.db burada oluşur (Git'e eklenmez)
-*.pdf                 Haftalık ilerleme raporları
-```
+| Düzenleyici paneli | Kapı ekranı |
+|---|---|
+| ![Panel](docs/panel.png) | ![Kapı ekranı](docs/kapi.png) |
 
-## Kurulum ve kullanım (Windows)
+Ekran görüntülerindeki etkinlikler ve kişiler örnektir.
+
+## Neler yapıyor?
+
+**Katılımcı**
+- Etkinlikleri arar, türe ve tarihe göre süzer, online kaydolur
+- Telefon numarası ve şifreyle hesap açar, biletlerini tek yerde görür
+- 5 kareyle yüzünü tanıtır ya da QR koduyla girer; yüz verisini istediği an siler
+
+**Düzenleyici**
+- Etkinlik, kontenjan, bilet türü (Normal, VIP...) ve afiş yönetimi
+- Canlı yoklama listesi, giriş yoğunluğu grafiği, katılım raporu; yazdırma ve PDF çıktısı
+- Bilet türüne göre alan yetkisi: VIP alanına yalnızca VIP bileti olan girer
+- Kapı ekranı: tanınan kişiyi adıyla karşılar, doluluğu gösterir
+
+**Kapıdaki kamera**
+- Yüz tanıma ve QR okuma aynı anda çalışır
+- Yeşil: tanındı. Sarı: tanınıyor. Kırmızı: tanınmadı
+
+## Nasıl çalışıyor?
+
+1. OpenCV kameradan görüntüyü alır.
+2. `face_recognition` (dlib) karedeki yüzü bulur ve 128 sayılık bir vektöre çevirir.
+3. Vektör, kayıtlı vektörlerle karşılaştırılır. Fark eşik değerinin altındaysa kişi tanınmış sayılır.
+4. Art arda birkaç karede aynı kişi görülünce giriş SQLite veri tabanına yazılır.
+
+## Kişisel veriler (KVKK)
+
+- Fotoğraf saklanmaz, yalnızca yüz vektörü tutulur. Yüz kaydı açık rızaya bağlıdır.
+- Yüz verisi etkinlik bittikten 24 saat sonra otomatik silinir (süre ayarlardan değişir).
+- Şifreler geri çevrilemeyen özet olarak saklanır; hatalı denemelerde giriş geçici olarak kilitlenir.
+- Veri tabanı, oturum anahtarı ve yüklenen afişler `data/` klasöründedir ve Git'e eklenmez.
+
+## Kurulum (Windows)
+
 Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYoklama`); dlib bu yolları açamaz.
 
-1. `kurulum.bat` – sanal ortamı ve paketleri kurar, ortamı kontrol eder
-2. `kayit.bat` – yeni kişi kaydeder
-3. `yoklama.bat` – kamerayı açar, tanınan kişilerin yoklamasını alır (Q/ESC: çıkış)
-4. `testler.bat` – birim testlerini çalıştırır
+| Dosya | Ne yapar? |
+|---|---|
+| `kurulum.bat` | Sanal ortamı ve paketleri kurar, ortamı kontrol eder |
+| `panel.bat` | Web sitesini açar: http://127.0.0.1:5000 (ilk açılışta yönetici hesabı oluşturulur) |
+| `panel_ag.bat` | Siteyi aynı ağdaki telefon ve bilgisayarlara da açar |
+| `yoklama.bat` | Kapı kamerasını başlatır (Q/ESC: çıkış) |
+| `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
+| `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
+| `testler.bat` | Otomatik testleri çalıştırır (148 test) |
 
-Terminalden: `python -m src.kayit --liste` (kayıtlıları listeler), `python -m src.kayit --id 3` (3 numaralı kişinin yüzünü yeniler)
+## Klasör yapısı
+
+```
+database/schema.sql   Veri tabanı tabloları
+src/database.py       Veri tabanı işlemleri
+src/yuz_isleme.py     Yüz bulma, vektör çıkarma, eşleştirme
+src/yuz_on_kayit.py   Tarayıcıdan gelen 5 kareyle yüz kaydı
+src/tanima.py         Kapı kamerası: canlı tanıma, QR, alan yetkisi
+src/katilim.py        Katılım ve giriş yoğunluğu hesapları
+src/web/              Flask uygulaması: panel, vitrin, REST API, şablonlar, stiller
+tests/                Otomatik testler
+*.pdf                 Haftalık raporlar
+```
+
+## Bilinen sınırlar
+
+- Canlılık kontrolü henüz yok: kameraya tutulan bir fotoğraf ayırt edilemez.
+- Site yerel ağda çalışacak şekilde hazırlandı, internete açık bir sunucuda denenmedi.
 
 ## Kullanılan teknolojiler
-Python 3.14 · OpenCV · face_recognition (dlib) · NumPy · SQLite · Pillow · Flask (planlandı)
+
+Python, OpenCV, face_recognition (dlib), NumPy, SQLite, Flask, Pillow, HTML, CSS, JavaScript.
+Yazı tipi: Inter (SIL Open Font License, `src/web/static/fonts/OFL-Inter.txt`).

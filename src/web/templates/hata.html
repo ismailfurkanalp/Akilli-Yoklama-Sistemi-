@@ -1,0 +1,5 @@
+{% extends 'yalin.html' %}{% block baslik %}Hata {{ kod }}{% endblock %}
+{% block icerik %}
+<div><h1 style="font-size:28px">Hata {{ kod }}</h1><p class="alt-baslik">{{ mesaj }}</p></div>
+<a class="btn" href="{{ url_for('panel.ana') }}" style="justify-content:center">Ana panele dön</a>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'taban.html' %}{% block baslik %}{{ kisi.Ad }} {{ kisi.Soyad }}{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>{{ kisi.Ad }} {{ kisi.Soyad }}</h1><div class="alt-baslik">Kişi no #{{ kisi.Kullanici_ID }}</div></div>
+  <a class="btn ikinci" href="{{ url_for('panel.kisiler') }}">← Kişiler</a></div>
+<div class="iki">
+  <div class="kart"><h2>Bilgiler</h2>
+    <form method="post" class="form-satir">{{ a.csrf() }}
+      <label class="alan">Ad<input name="ad" value="{{ kisi.Ad }}" required></label>
+      <label class="alan">Soyad<input name="soyad" value="{{ kisi.Soyad }}" required></label>
+      <label class="alan">Rol<select name="rol">{% for r in roller %}<option{% if r == kisi.Rol %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+      <button class="btn">Kaydet</button></form>
+    <h2 style="margin-top:26px">Giriş yöntemleri</h2>
+    <table>
+      <tr><td><b>Yüz tanıma</b><div class="soluk" style="font-size:13px">{% if durum.Yuz_Kayitli %}Açık rıza: {{ durum.Izin_Tarihi|tarihsaat if durum.Izin_Tarihi else 'tarih kaydedilmemiş (eski kayıt)' }}{% else %}Yüz verisi yok{% endif %}</div></td>
+        <td class="sag"><div class="islemler">
+          <form method="post" action="{{ url_for('panel.yuz_kaydi', kid=kisi.Kullanici_ID) }}">{{ a.csrf() }}<button class="btn kucuk ikinci">{{ 'Yüzü yenile' if durum.Yuz_Kayitli else 'Yüz kaydı' }}</button></form>
+          {% if durum.Yuz_Kayitli %}<form method="post" action="{{ url_for('panel.yuz_sil', kid=kisi.Kullanici_ID) }}" onsubmit="return confirm('Yüz verisi kalıcı olarak silinsin mi? Kişi QR kartıyla giriş yapabilir.')">{{ a.csrf() }}<button class="btn kucuk tehlike">Yüz verisini sil</button></form>{% endif %}
+          <a class="btn kucuk ikinci" href="{{ url_for('panel.riza_formu', kid=kisi.Kullanici_ID) }}">Rıza formu</a></div></td></tr>
+      <tr><td><b>Katılımcı hesabı</b><div class="soluk" style="font-size:13px">{% if kisi.Hesap_Var %}Telefonla giriş: {{ kisi.Telefon|telefon }}{% else %}Hesap yok (yalnızca formla kayıt){% endif %}</div></td>
+        <td>{% if kisi.Hesap_Var %}<form method="post" action="{{ url_for('panel.kisi_hesap_sifre', kid=kisi.Kullanici_ID) }}" class="form-satir">{{ a.csrf() }}<input type="text" name="yeni" minlength="8" placeholder="Yeni şifre (en az 8)" required autocomplete="off" style="width:180px"><button class="btn kucuk ikinci">Şifreyi sıfırla</button></form>{% endif %}</td></tr>
+      <tr><td><b>QR kodu</b><div class="soluk" style="font-size:13px">{{ 'Kart hazır' if durum.QR_Var else 'Henüz üretilmedi' }}</div></td>
+        <td class="sag"><div class="islemler">
+          <a class="btn kucuk ikinci" href="{{ url_for('panel.qr_karti', kid=kisi.Kullanici_ID) }}">QR kartı</a>
+          {% if durum.QR_Var %}<form method="post" action="{{ url_for('panel.qr_yenile', kid=kisi.Kullanici_ID) }}" onsubmit="return confirm('Yeni kod üretilsin mi? Eski kart çalışmaz.')">{{ a.csrf() }}<button class="btn kucuk ikinci">Kart kayboldu: yenile</button></form>{% endif %}</div></td></tr>
+    </table></div>
+  <div class="kart"><h2>Son hareketler <a href="{{ url_for('panel.hareketler', kisi=kisi.Kullanici_ID, baslangic='2000-01-01') }}"><small>Tümü →</small></a></h2>
+    <table>{% for h in hareketler %}<tr><td class="say">{{ h.Tarih|tarih }}</td><td class="say">{{ h.Saat }}</td><td class="soluk" style="font-size:13px">{{ h.Etkinlik_Ad or '' }}</td><td>{{ a.yontem(h.Yontem) }}</td><td class="sag">{{ a.tip(h.Tip) }}</td></tr>
+    {% else %}<tr><td class="bos">Hareket yok.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}
