@@ -484,7 +484,7 @@ _AFIS_ADI = re.compile(r"^[A-Za-z0-9_-]+\.jpg$")
 
 
 def afis_klasoru() -> Path:
-    return Path(dbp()).parent / "afisler"
+    return Path(dbp() or config.DB_YOLU).parent / "afisler"
 
 
 def afis_kaydet(etkinlik_id: int, veri: bytes) -> str:

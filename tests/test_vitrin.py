@@ -46,6 +46,12 @@ class VitrinVeritabani(Temel):
         self.assertEqual([e["Ad"] for e in db.vitrin_etkinlikleri(z("2099-01-01 12:00"), tur="Konser", db_yolu=self.yol)], ["Konser"])
 
     def test_afis_seriye_baglanir_eski_dosya_bildirilir(self):
+        from src import config
+        from src.web.panel import afis_klasoru
+        app = create_app(self.yol, test=True)
+        app.config["DB_YOLU"] = None
+        with app.app_context():
+            self.assertEqual(afis_klasoru(), config.VERI_KLASORU / "afisler")
         eid = db.etkinlik_ekle("Kurs", "2099-02-01", "18:00", "20:00", db_yolu=self.yol, tur="Kurs", tekrar=2, kayit_acik=True)
         self.assertEqual(db.etkinlik_afis_ayarla(eid, "a.jpg", self.yol), [])
         kod = db.etkinlik_getir(eid, self.yol)["Kayit_Kodu"]
