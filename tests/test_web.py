@@ -48,7 +48,7 @@ class KurulumVeOturum(WebTemel):
             r = self.c.get(yol)
             self.assertEqual(r.status_code, 302, yol)
             self.assertIn("/giris", r.headers["Location"])
-        self.assertIn("/vitrin", self.c.get("/").headers["Location"])
+        self.assertIn("/giris", self.c.get("/").headers["Location"])
 
     def test_yanlis_sifre(self):
         db.yonetici_ekle("admin", "gizli1234", self.yol)

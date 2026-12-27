@@ -94,14 +94,14 @@ class HesapWeb(Temel):
 
     def test_kayit_giris_cikis(self):
         r = self._kaydol()
-        self.assertIn("/hesap", r.headers["Location"])
+        self.assertIn("/vitrin", r.headers["Location"])
         s = self.c.get("/hesap").get_data(as_text=True)
         self.assertIn("Merhaba, Furkan", s)
         self.assertIn("0532 123 45 67", s)
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         self.assertIn("/giris", self.c.get("/hesap").headers["Location"])
         r = self.c.post("/giris", data={"csrf": self._csrf("/giris"), "kimlik": "5321234567", "sifre": "gizlisifre"})
-        self.assertIn("/hesap", r.headers["Location"])
+        self.assertIn("/vitrin", r.headers["Location"])
         self.assertIn("Biletlerim", self.c.get("/vitrin").get_data(as_text=True))
 
     def test_oturumlar_ayri(self):
@@ -130,7 +130,8 @@ class HesapWeb(Temel):
         self._kaydol()
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         r = self._giris("0532 123 45 67", "gizlisifre")
-        self.assertTrue(r.headers["Location"].endswith("/hesap"))
+        self.assertTrue(r.headers["Location"].endswith("/vitrin"))
+        self.assertTrue(self.c.get("/").headers["Location"].endswith("/vitrin"))
         self.assertEqual(self.c.get("/hesap").status_code, 200)
         self.assertIn("/giris", self.c.get("/etkinlikler").headers["Location"])
 
@@ -154,7 +155,7 @@ class HesapWeb(Temel):
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         t = self._csrf("/giris")
         r = self.c.post("/giris?sonra=//kotu.site", data={"csrf": t, "kimlik": "5321234567", "sifre": "gizlisifre"})
-        self.assertTrue(r.headers["Location"].endswith("/hesap"))
+        self.assertTrue(r.headers["Location"].endswith("/vitrin"))
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         r = self.c.post("/giris?sonra=/vitrin", data={"csrf": self._csrf("/giris"), "kimlik": "5321234567", "sifre": "gizlisifre"})
         self.assertEqual(r.headers["Location"], "/vitrin")
@@ -172,7 +173,7 @@ class HesapWeb(Temel):
         self._kaydol()
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         r = self.c.post("/hesap/giris", data={"csrf": self._csrf("/giris"), "telefon": "5321234567", "sifre": "gizlisifre"})
-        self.assertTrue(r.headers["Location"].endswith("/hesap"))
+        self.assertTrue(r.headers["Location"].endswith("/vitrin"))
 
     def test_giris_sayfasinda_tek_form(self):
         s = self.c.get("/giris").get_data(as_text=True)
@@ -187,7 +188,7 @@ class HesapWeb(Temel):
         self.assertIn("/hesap", r.headers["Location"])
         self.assertEqual(db.katilimcilar(self.eid, self.yol)[0]["Bilet_Turu"], "VIP")
         self.assertIn("Zaten kayıtlısın", self.c.get(f"/kayit/{self.kod}").get_data(as_text=True))
-        self.assertIn("Kayıtlısın", self.c.get(f"/vitrin/{self.eid}").get_data(as_text=True))
+        self.assertIn("Biletin var", self.c.get(f"/vitrin/{self.eid}").get_data(as_text=True))
         self.assertIn("Y Konseri", self.c.get("/hesap").get_data(as_text=True))
 
     def test_bilet_sayfasindan_hesap_olustur(self):
@@ -204,7 +205,7 @@ class HesapWeb(Temel):
         self.c.post("/hesap/sil", data={"csrf": self._csrf("/hesap?bolum=ayarlar"), "sifre": "yanlis"})
         self.assertEqual(len(db.kullanicilari_listele(self.yol)), 1)
         r = self.c.post("/hesap/sil", data={"csrf": self._csrf("/hesap?bolum=ayarlar"), "sifre": "gizlisifre"})
-        self.assertIn("/vitrin", r.headers["Location"])
+        self.assertIn("/giris", r.headers["Location"])
         self.assertEqual(db.kullanicilari_listele(self.yol), [])
 
     def test_duzenleyici_sifre_sifirlar(self):

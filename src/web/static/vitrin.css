@@ -374,3 +374,12 @@ html[data-tema="acik"] .v-giris-bilet { box-shadow: 0 30px 60px -40px rgba(20, 2
 .v-bilet-turu { background: var(--vurgu); color: var(--vurgu-yazi) }
 .v-bilet.acik { box-shadow: 0 0 0 3px var(--vurgu) }
 .v-nabiz { background: var(--vurgu) }
+
+.v-yayinci { margin: 3px 0 0; font-size: 13.5px; font-weight: 600; color: var(--soluk) } .v-bilet .v-yayinci { color: #BFC0C4 }
+.v-qr-ac { border: 0; background: none; padding: 0; cursor: zoom-in; border-radius: 16px }
+.v-qr-tam, .v-gecti { border: 0; margin: auto; width: min(94vw, 520px); padding: 26px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #141414 }
+.v-qr-tam::backdrop { background: #FFFFFF } .v-qr-tam img { width: min(82vw, 60vh, 440px); height: auto; aspect-ratio: 1; image-rendering: pixelated }
+.v-qr-tam p { font-weight: 700; font-size: 18px; margin: 6px 0 18px }
+.v-gecti { background: #098F66; color: #FFFFFF; padding: 44px 26px } .v-gecti::backdrop { background: #098F66 }
+.v-gecti b { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 50%; background: #FFFFFF; color: #098F66; font-size: 54px }
+.v-gecti h2 { font: 900 38px/1.1 "Inter Display", Inter, sans-serif; letter-spacing: -.03em; margin: 0 } .v-gecti p { font-size: 17px; margin: 12px 0 26px }

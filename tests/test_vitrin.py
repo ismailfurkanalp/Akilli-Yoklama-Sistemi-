@@ -81,11 +81,16 @@ class VitrinWeb(Temel):
                                     kapasite=10, kayit_acik=True, bilet_turleri_metni="Normal, VIP", sanatci="Y",
                                     aciklama="İlk paragraf\nİkinci paragraf")
         self.kod = db.etkinlik_getir(self.eid, self.yol)["Kayit_Kodu"]
+        self.kid = db.hesap_olustur("Furkan", "Alp", "05321234567", "gizlisifre", self.yol)
+        with self.c.session_transaction() as s:
+            s["katilimci_id"] = self.kid
 
     def _csrf(self, yol):
         return re.search(r'name="csrf" value="([^"]+)"', self.c.get(yol).get_data(as_text=True)).group(1)
 
     def _gir(self):
+        with self.c.session_transaction() as s:
+            s.clear()
         self.c.post("/giris", data={"kullanici_adi": "admin", "sifre": "gizli1234", "csrf": self._csrf("/giris")})
 
     def test_arama_ad_sanatci_yer_ve_turkce_harf(self):
@@ -107,7 +112,7 @@ class VitrinWeb(Temel):
         self.assertNotIn("<script>alert(1)</script>", s)
 
     def test_tema_isareti_ve_dugme(self):
-        for yol in ("/vitrin", f"/vitrin/{self.eid}", "/giris", f"/kayit/{self.kod}"):
+        for yol in ("/vitrin", f"/vitrin/{self.eid}", "/hesap", f"/kayit/{self.kod}"):
             s = self.c.get(yol).get_data(as_text=True)
             self.assertIn('data-tema="koyu"', s, yol)
             self.assertIn("data-tema-degistir", s, yol)
@@ -137,9 +142,21 @@ class VitrinWeb(Temel):
         self.assertIn("Oyun", s)
         self.assertIn(">Tiyatro<", s)
 
-    def test_vitrin_girissiz_acik(self):
+    def test_vitrin_giris_ister_ve_sonra_ayni_sayfaya_doner(self):
+        with self.c.session_transaction() as s:
+            s.clear()
+        r = self.c.get(f"/vitrin/{self.eid}")
+        self.assertEqual(r.headers["Location"], f"/giris?sonra=/vitrin/{self.eid}")
+        s = self.c.get("/giris").get_data(as_text=True)
+        self.assertNotIn('role="search"', s)
+        self.assertEqual(self.c.get(f"/kayit/{self.kod}").status_code, 200)
+
+    def test_vitrin_icerik_ve_yayinci(self):
+        db.ayar_kaydet("kurum_adi", "X Etkinlik", self.yol)
         s = self.c.get("/vitrin").get_data(as_text=True)
-        for parca in ("Kış Konseri", "Kaydol, sırada bekleme", "Kapıda sıra yok", "10 yer var", "Bu hafta"):
+        self.assertIn('class="v-yayinci">X Etkinlik<', s)
+        self.assertIn("X Etkinlik", self.c.get(f"/vitrin/{self.eid}").get_data(as_text=True).split("Düzenleyen")[1][:60])
+        for parca in ("Kış Konseri", "Bilet al", "Kapıda sıra yok", "10 yer var", "Bu hafta"):
             self.assertIn(parca, s)
         self.assertIn("Kış Konseri", self.c.get("/vitrin?zaman=hafta&tur=Konser").get_data(as_text=True))
         self.assertIn("Bu seçimde etkinlik yok", self.c.get("/vitrin?tur=Spor").get_data(as_text=True))

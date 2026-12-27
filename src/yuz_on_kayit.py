@@ -6,6 +6,7 @@ import numpy as np
 from src import config, yuz_isleme
 
 EN_BUYUK_KENAR = 1000
+ARKA_PLAN_ORANI = 0.4
 TUTARLILIK_ESIGI = 0.55
 
 
@@ -34,9 +35,10 @@ def fotograf_degerlendir(veri: bytes) -> tuple[np.ndarray | None, str]:
     yuzler = yuz_isleme.yuzleri_bul(kare, vektor_cikar=True, olcek=1.0)
     if not yuzler:
         return None, "Yüz bulunamadı (ışığa dönün, yüzünüz tam görünsün)"
-    if len(yuzler) > 1:
-        return None, "Fotoğrafta birden fazla yüz var"
+    yuzler = sorted(yuzler, key=lambda y: y.alan, reverse=True)
     yuz = yuzler[0]
+    if len(yuzler) > 1 and yuzler[1].alan > ARKA_PLAN_ORANI * yuz.alan:
+        return None, "Fotoğrafta birden fazla yüz var"
     if (yuz.alt - yuz.ust) < config.ON_KAYIT_MIN_YUZ_ORANI * kare.shape[0]:
         return None, "Yüz çok küçük (telefonu biraz yaklaştırın)"
     if yuz.vektor is None:

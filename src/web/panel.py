@@ -13,10 +13,10 @@ import socket
 import re
 from pathlib import Path
 
-from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, send_from_directory,
+from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory,
                    session, url_for)
 
-from src import config, database as db, katilim
+from src import config, database as db, kapi as kapi_kamera, katilim
 from src.web import dbp
 
 panel = Blueprint("panel", __name__)
@@ -27,6 +27,15 @@ def giris_gerekli(f):
     def sarmal(*a, **k):
         if "yonetici_id" not in session:
             return redirect(url_for("panel.giris", sonra=request.path))
+        return f(*a, **k)
+    return sarmal
+
+
+def oturum_gerekli(f):
+    @wraps(f)
+    def sarmal(*a, **k):
+        if "yonetici_id" not in session and not aktif_katilimci():
+            return redirect(url_for("panel.giris", sonra=request.full_path.rstrip("?")))
         return f(*a, **k)
     return sarmal
 
@@ -128,7 +137,7 @@ def giris():
         if "yonetici_id" in session:
             return redirect(_site_ici(sonra, url_for("panel.ana")))
         if aktif_katilimci():
-            return redirect(_site_ici(sonra, url_for("panel.hesabim")))
+            return redirect(_site_ici(sonra, url_for("panel.vitrin")))
         return render_template("giris.html", hata=None)
     f = request.form
     kimlik = (f.get("kimlik") or f.get("kullanici_adi") or f.get("telefon") or "").strip()
@@ -148,7 +157,7 @@ def giris():
         session.clear()
         _katilimci_oturumu(k["Kullanici_ID"])
         flash(f"Hoş geldin, {k['Ad']}!", "tamam")
-        return redirect(_site_ici(sonra, url_for("panel.hesabim")))
+        return redirect(_site_ici(sonra, url_for("panel.vitrin")))
     except ValueError as e:
         return render_template("giris.html", hata=str(e), kimlik=kimlik)
 
@@ -163,7 +172,7 @@ def cikis():
 @panel.route("/")
 def ana():
     if "yonetici_id" not in session:
-        return redirect(url_for("panel.vitrin"))
+        return redirect(url_for("panel.vitrin" if aktif_katilimci() else "panel.giris"))
     ozet = gunun_ozeti()
     aktif = db.aktif_etkinlik(db_yolu=dbp())
     aktif_ozet = etkinlik_ozeti(aktif) if aktif else None
@@ -171,8 +180,13 @@ def ana():
     bugun = date.today()
     yaklasan = [e for e in db.etkinlikleri_listele((bugun + timedelta(days=1)).isoformat(),
                                                    (bugun + timedelta(days=30)).isoformat(), dbp())][:6]
+    siradaki = next(iter(db.vitrin_etkinlikleri(db_yolu=dbp())), None)
+    gelecek_kisi = sum(e["Kayitli"] for e in db.etkinlikleri_listele(bugun.isoformat(), None, dbp())
+                       if (e["Tarih"], e["Bitis"]) > (bugun.isoformat(), datetime.now().strftime("%H:%M")))
     return render_template("ana.html", o=ozet, son=ozet["hareketler"][:12], aktif=aktif, aktif_ozet=aktif_ozet,
-                           aktif_doluluk=aktif_doluluk, bugunku=ozet["etkinlikler"], yaklasan=yaklasan)
+                           aktif_doluluk=aktif_doluluk, bugunku=ozet["etkinlikler"], yaklasan=yaklasan,
+                           siradaki=siradaki, siradaki_kapi=kapi_kamera.kapi_saati(siradaki) if siradaki else None,
+                           gelecek_kisi=gelecek_kisi)
 
 
 @panel.route("/kisiler", methods=["GET", "POST"])
@@ -560,6 +574,7 @@ def _kucuk(metin: str | None) -> str:
 
 
 @panel.route("/vitrin")
+@oturum_gerekli
 def vitrin():
     sekme = request.args.get("zaman", "tumu")
     sekme = sekme if sekme in VITRIN_SEKMELERI else "tumu"
@@ -589,6 +604,7 @@ def vitrin():
 
 
 @panel.route("/vitrin/<int:eid>")
+@oturum_gerekli
 def vitrin_detay(eid: int):
     e = db.etkinlik_getir(eid, dbp()) or abort(404)
     seri = db.etkinlik_serisi(e["Kayit_Kodu"], dbp()) if e["Kayit_Kodu"] else [e]
@@ -612,6 +628,15 @@ def biletim(kod: str):
     if aktif_katilimci() and aktif_katilimci()["Kullanici_ID"] == kisi["Kullanici_ID"]:
         return redirect(url_for("panel.hesabim"))
     return render_template("biletim.html", **bilet_sayfasi(kisi["Kullanici_ID"], kod))
+
+
+@panel.route("/bilet/<kod>/durum")
+def bilet_durumu(kod: str):
+    kid = _qr_sahibi(kod)["Kullanici_ID"]
+    bugun = date.today().isoformat()
+    girisler = {h["Etkinlik_ID"]: h["Saat"] for h in db.yoklamalari_listele(tarih=bugun, kullanici_id=kid, tip="Giriş", db_yolu=dbp())
+                if h["Etkinlik_ID"]}
+    return jsonify(girisler=girisler)
 
 
 def bilet_sayfasi(kid: int, kod: str) -> dict:
@@ -685,7 +710,7 @@ def hesap_giris():
 @panel.route("/hesap/kayit", methods=["GET", "POST"])
 def hesap_kayit():
     if aktif_katilimci():
-        return redirect(url_for("panel.hesabim"))
+        return redirect(url_for("panel.vitrin"))
     hata = None
     if request.method == "POST":
         f = request.form
@@ -697,9 +722,10 @@ def hesap_kayit():
             if not f.get("aydinlatma"):
                 raise ValueError("Devam etmek için aydınlatma metnini onaylayın.")
             kid = db.hesap_olustur(f.get("ad", ""), f.get("soyad", ""), f.get("telefon", ""), f.get("sifre", ""), dbp())
+            session.clear()
             _katilimci_oturumu(kid)
-            flash("Hesabın oluşturuldu. Artık etkinliklere tek tıkla kaydolabilirsin.", "tamam")
-            return redirect(_site_ici(request.args.get("sonra"), url_for("panel.hesabim")))
+            flash("Hesabın oluşturuldu. Artık etkinliklere tek tıkla bilet alabilirsin.", "tamam")
+            return redirect(_site_ici(request.args.get("sonra"), url_for("panel.vitrin")))
         except ValueError as e:
             hata = str(e)
     return render_template("hesap_kayit.html", hata=hata)
@@ -709,7 +735,7 @@ def hesap_kayit():
 def hesap_cikis():
     session.pop("katilimci_id", None)
     flash("Çıkış yaptın.", "tamam")
-    return redirect(url_for("panel.vitrin"))
+    return redirect(url_for("panel.giris"))
 
 
 @panel.route("/hesap")
@@ -743,7 +769,7 @@ def hesap_islem(islem: str):
             db.kullanici_sil(k["Kullanici_ID"], dbp())
             session.pop("katilimci_id", None)
             flash("Hesabın, biletlerin ve yüz verin silindi.", "tamam")
-            return redirect(url_for("panel.vitrin"))
+            return redirect(url_for("panel.giris"))
         else:
             abort(404)
     except ValueError as e:
@@ -770,8 +796,20 @@ def bilet_hesap(kod: str):
 @panel.route("/kapi")
 @giris_gerekli
 def kapi():
+    yon = request.args.get("yon", "giris")
     return render_template("kapi.html", son=db.son_log_id(dbp()), son_red=db.son_red_id(dbp()),
-                           alan=request.args.get("alan", "").strip())
+                           alan=request.args.get("alan", "").strip(), yon=yon if yon in kapi_kamera.YONLER else "giris")
+
+
+@panel.route("/kapi/kare", methods=["POST"])
+@giris_gerekli
+def kapi_kare():
+    dosya = request.files.get("kare")
+    yon = request.form.get("yon", "giris")
+    kamera = current_app.extensions.setdefault("kapi_kamerasi", kapi_kamera.KapiKamerasi())
+    sonuc = kamera.isle(dosya.read() if dosya else b"", yon if yon in kapi_kamera.YONLER else "giris",
+                        request.form.get("alan", "").strip() or None, dbp())
+    return jsonify(sonuc | {"son": db.son_log_id(dbp()), "son_red": db.son_red_id(dbp())})
 
 
 @panel.route("/kapi/durum")
@@ -798,7 +836,11 @@ def kapi_durum():
         cevap["etkinlik"] = {"ad": aktif["Ad"], "tur": aktif["Tur"], "yer": aktif["Yer"], "sanatci": aktif.get("Sanatci"),
                              "afis": url_for("panel.afis", ad=aktif["Afis"]) if aktif.get("Afis") else None,
                              "baslangic": aktif["Baslangic"], "bitis": aktif["Bitis"],
-                             "doluluk": etkinlik_dolulugu(aktif)}
+                             "doluluk": etkinlik_dolulugu(aktif), "kayitli": aktif["Kayitli"], "gelen": aktif["Katilan"]}
+    else:
+        s = next(iter(db.vitrin_etkinlikleri(db_yolu=dbp())), None)
+        if s:
+            cevap["siradaki"] = {"ad": s["Ad"], "tarih": s["Tarih"], "kapi": kapi_kamera.kapi_saati(s), "kayitli": s["Kayitli"]}
     return jsonify(cevap)
 
 

@@ -29,7 +29,7 @@
   <div class="y-lejant"><span><i class="y-y"></i>Yüzle</span><span><i class="y-q"></i>QR</span><span><i class="y-d"></i>Elle / API</span></div>
   {% else %}<p class="soluk" style="margin:0">Henüz giriş yok. Kapılar açılınca ({{ e.Baslangic }} öncesi 15 dk) girişler burada dilim dilim görünür.</p>{% endif %}
 </div>
-{% if redler %}<div class="kart red-kart"><h2>Yetkisiz alan denemeleri <small>son {{ redler|length }}</small></h2>
+{% if redler %}<div class="kart red-kart"><h2>Reddedilen girişler <small>son {{ redler|length }}</small></h2>
   <table><tr><th>Saat</th><th>Kişi</th><th>Alan</th><th>Sebep</th></tr>
   {% for r in redler %}<tr><td class="say">{{ r.Saat }}</td><td>{{ r.Ad }} {{ r.Soyad }}</td><td><span class="etiket e-k">{{ r.Alan }}</span></td><td class="soluk">{{ r.Sebep }}</td></tr>{% endfor %}</table></div>{% endif %}
 <div class="iki">

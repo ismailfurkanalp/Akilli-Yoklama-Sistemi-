@@ -75,7 +75,7 @@ html[data-tema] .alan { color: var(--soluk) }
 html[data-tema] .btn.ikinci { background: var(--yuzey-2); color: var(--murekkep); border-color: var(--cizgi) }
 html[data-tema] .btn.ikinci:hover { background: var(--gri-a) }
 html[data-tema="koyu"] .btn.tehlike { background: transparent; color: var(--kirmizi-k); border-color: rgba(255, 138, 138, .4) }
-html[data-tema] .btn:disabled { background: var(--gri-a); color: var(--soluk) }
+html[data-tema] .btn:disabled, html[data-tema] .btn:disabled:not(.ikinci):not(.tehlike), html[data-tema] .btn:disabled:not(.ikinci):not(.tehlike):hover { background: var(--gri-a); color: var(--soluk) }
 html[data-tema="koyu"] .mesaj.tamam { border-color: rgba(60, 203, 152, .35) }
 html[data-tema="koyu"] .mesaj.hata { border-color: rgba(255, 138, 138, .35) }
 html[data-tema] .kart h2, html[data-tema] .kart h3 { color: var(--murekkep) }

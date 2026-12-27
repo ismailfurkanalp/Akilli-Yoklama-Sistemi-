@@ -14,7 +14,7 @@
   <h2 style="margin:0">{{ katilimci.Ad }} {{ katilimci.Soyad }} olarak kaydol</h2>
   <p class="soluk" style="margin:0">Bilgilerin hesabından alınır; biletin hemen Biletlerim sayfana eklenir.</p>
   {% if bilet_turleri|length > 1 %}<label class="alan">Bilet türü<select name="bilet_turu">{% for t in bilet_turleri %}<option>{{ t }}</option>{% endfor %}</select></label>{% endif %}
-  <button class="btn">Tek tıkla kaydol</button>
+  <button class="btn">Bileti al</button>
 </form>{% endif %}
 {% else %}
 <a class="kart hesap-cagri" href="{{ url_for('panel.giris', sonra=request.path) }}"><b>Hesabın var mı?</b> Giriş yap, tek tıkla kaydol →</a>

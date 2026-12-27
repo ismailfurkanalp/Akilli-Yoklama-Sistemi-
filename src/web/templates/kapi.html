@@ -2,83 +2,162 @@
 <title>Kapı ekranı · {{ kurum_adi }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}"><style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:#141414;color:#fff;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-.ust{display:flex;justify-content:space-between;align-items:center;padding:28px 44px;color:#989BA1;font-size:22px}
-.ust b{color:#fff}
-.orta{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px;transition:background .3s}
-.etk-tur{color:#FFC800;font-weight:700;font-size:24px}
-.etk-ad{font-family:"Inter Display",Inter,sans-serif;font-size:72px;font-weight:900;letter-spacing:-.04em;margin:10px 0 6px;line-height:1.1}
-.etk-bilgi{color:#BFC0C4;font-size:28px}
-.yonerge{margin-top:46px;font-size:30px;color:#BFC0C4;display:flex;align-items:center;justify-content:center;gap:16px}
-.nokta{width:16px;height:16px;border-radius:50%;background:#FFC800;animation:at 1.6s infinite}
-@keyframes at{0%{box-shadow:0 0 0 0 rgba(255,200,0,.6)}70%{box-shadow:0 0 0 22px rgba(255,200,0,0)}100%{box-shadow:0 0 0 0 rgba(255,200,0,0)}}
-.karsilama{display:none}.karsilama .selam{font-size:44px;color:#BFC0C4}.karsilama .isim{font-family:"Inter Display",Inter,sans-serif;font-size:110px;font-weight:900;letter-spacing:-.045em;margin:6px 0 18px;line-height:1.05}
-.karsilama .rozet{display:inline-block;padding:12px 26px;border-radius:999px;font-size:30px;font-weight:700}
-.alt{padding:26px 44px 34px}.dol-satir{display:flex;justify-content:space-between;font-size:24px;color:#BFC0C4;margin-bottom:12px}
-.dol-satir b{color:#fff;font-size:30px}.bar{height:18px;border-radius:12px;background:#2A2A2A;overflow:hidden}.bar div{height:100%;border-radius:12px;background:#FFC800;transition:width .6s,background .6s}
-.bos{color:#989BA1;font-size:34px}
-#arka{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .8s;z-index:-1;filter:blur(36px) saturate(1.2);transform:scale(1.15)}
-#arka.var{opacity:.38}body{position:relative;z-index:0}
-.afis-kucuk{display:none;width:170px;aspect-ratio:4/5;object-fit:cover;border-radius:18px;margin:0 auto 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}
+body{background:#141414;color:#fff;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.ust{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 32px;color:#BFC0C4;font-size:20px}
+.ust b{color:#fff}.ust .sag{display:flex;align-items:center;gap:18px}
+.yon{display:flex;border:1px solid #3A3B3F;border-radius:999px;overflow:hidden;font-size:15px;font-weight:600}
+.yon a{padding:8px 18px;color:#BFC0C4;text-decoration:none}.yon a[aria-current]{background:#fff;color:#141414}
+.orta{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;padding:0 32px;min-height:0}
+.kamera{position:relative;border-radius:20px;overflow:hidden;background:#242424;min-height:0;border:4px solid #3A3B3F;transition:border-color .2s}
+.kamera video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.kutu{position:absolute;border:4px solid #FACC15;border-radius:14px;display:none;transition:all .12s linear}
+.kam-mesaj{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;font-size:21px;line-height:1.4;background:#242424}
+.kam-sec{position:absolute;left:14px;bottom:14px;max-width:60%;display:none;background:#141414;color:#fff;border-color:#3A3B3F;font-size:14px}
+.bilgi{display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0}
+.etk-tur{color:#FFC800;font-weight:700;font-size:20px}
+.etk-ad{font-family:"Inter Display",Inter,sans-serif;font-size:clamp(34px,4.2vw,64px);font-weight:900;letter-spacing:-.035em;margin:8px 0;line-height:1.05;overflow-wrap:anywhere}
+.etk-bilgi{color:#BFC0C4;font-size:20px;line-height:1.4}
+.yonerge{margin-top:34px;padding-top:26px;border-top:1px solid #3A3B3F}
+.yonerge b{display:block;font-family:"Inter Display",Inter,sans-serif;font-size:clamp(26px,2.7vw,40px);line-height:1.15;letter-spacing:-.02em}
+.yonerge span{display:block;margin-top:10px;font-size:19px;color:#BFC0C4;line-height:1.4}
+.alt{padding:22px 32px 26px}.dol-satir{display:flex;gap:40px;font-size:19px;color:#BFC0C4;margin-bottom:12px;flex-wrap:wrap}
+.dol-satir b{color:#fff;font-size:28px;margin-right:6px}.bar{height:14px;border-radius:10px;background:#2A2A2A;overflow:hidden}.bar div{height:100%;border-radius:10px;background:#FFC800;transition:width .6s}
+.sonuc{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;z-index:5}
+.sonuc .im{width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:84px;font-weight:900;line-height:1}
+.sonuc .isim{font-size:clamp(26px,3vw,40px);font-weight:600;margin-top:28px}
+.sonuc .soz{font-family:"Inter Display",Inter,sans-serif;font-size:clamp(46px,7.2vw,112px);font-weight:900;letter-spacing:-.04em;line-height:1.02;margin:8px 0 18px;max-width:16ch}
+.sonuc .ek{font-size:clamp(20px,2vw,28px);max-width:44ch;line-height:1.35}
+@media(max-width:820px){.orta{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;gap:18px}.yonerge{margin-top:16px;padding-top:14px}}
 </style></head><body>
-<div class="ust"><span><b>{{ kurum_adi }}</b> · Akıllı Yoklama{% if alan %} · <b style="color:#FFC800">{{ alan }} alanı</b>{% endif %}</span><span id="saat"></span></div>
-<div id="arka"></div>
-<div class="orta" id="orta">
-  <div id="bekleme">
-    <img class="afis-kucuk" id="afis" alt="">
-    <div class="etk-tur" id="tur"></div><div class="etk-ad" id="ad">—</div><div class="etk-bilgi" id="bilgi"></div>
-    <div class="yonerge"><span class="nokta"></span>{% if alan %}Yalnızca {{ alan }} bileti olanlar · {% endif %}Yüzünü tanıttıysan kameraya bak · değilse QR kodunu göster</div>
-  </div>
-  <div class="karsilama" id="karsilama"><div class="selam" id="selam"></div><div class="isim" id="isim"></div><div class="rozet" id="rozet"></div></div>
+<div class="ust"><span><b>{{ kurum_adi }}</b> kapı ekranı{% if alan %}, <b style="color:#FFC800">{{ alan }} alanı</b>{% endif %}</span>
+  <span class="sag"><span class="yon">{% for k, ad in [('giris', 'Giriş'), ('cikis', 'Çıkış')] %}<a href="{{ url_for('panel.kapi', yon=k, alan=alan or None) }}"{% if yon == k %} aria-current="page"{% endif %}>{{ ad }}</a>{% endfor %}</span><span id="saat"></span></span></div>
+<div class="orta">
+  <div class="kamera" id="kamera"><video id="video" autoplay playsinline muted></video><div class="kutu" id="kutu"></div>
+    <select class="kam-sec" id="kam-sec" aria-label="Kamera seç"></select>
+    <div class="kam-mesaj" id="kam-mesaj"><span id="kam-yazi"></span><button class="btn" id="kam-dene">Yeniden dene</button></div></div>
+  <div class="bilgi"><div class="etk-tur" id="tur"></div><div class="etk-ad" id="ad">—</div><div class="etk-bilgi" id="etk-bilgi"></div>
+    <div class="yonerge" aria-live="polite"><b id="y-bas"></b><span id="y-alt"></span></div></div>
 </div>
-<div class="alt" id="alt"><div class="dol-satir"><span>Salondaki kişi</span><span id="dol-metin"></span></div><div class="bar"><div id="bar" style="width:0"></div></div></div>
+<div class="alt" id="alt"><div class="dol-satir"><span><b id="s-kayitli">0</b>gelecek kişi</span><span><b id="s-gelen">0</b>giriş yaptı</span><span><b id="s-icerde">0</b><span id="s-ic-yazi">içeride</span></span></div><div class="bar"><div id="bar" style="width:0"></div></div></div>
+<div class="sonuc" id="sonuc" role="status"><div class="im" id="im"></div><div class="isim" id="isim"></div><div class="soz" id="soz"></div><div class="ek" id="ek"></div></div>
 <script>
-let afisSon = null;
-let son = {{ son }}, sonRed = {{ son_red }}, zamanlayici = null;
-const alan = {{ alan|tojson }};
+let son = {{ son }}, sonRed = {{ son_red }}, gosterimde = false, zamanlayici = null, akis = null, etkinlikVar = false;
+const alan = {{ alan|tojson }}, yon = {{ yon|tojson }}, csrf = {{ csrf_token()|tojson }};
 const $ = id => document.getElementById(id);
-function goster(o) {
-  const giris = o.tip === 'Giriş';
-  let r = $('rozet');
-  if (o.tip === 'Red') {
-    $('selam').textContent = 'Bu alana girişin yok'; $('isim').textContent = o.ad;
-    r.textContent = '✕ ' + o.alan + ' yetkin yok · ' + o.sebep; r.style.background = '#DC2626'; $('orta').style.background = '#4C1010';
-  } else {
-  $('selam').textContent = giris ? 'Hoş geldin' : 'Güle güle';
-  $('isim').textContent = o.ad + (giris ? '!' : '');
-  }
-  if (o.tip === 'Red') {}
-  else if (giris && o.kayitli === false) { r.textContent = 'Bu etkinliğe kayıtlı değil · görevliye başvurun'; r.style.background = '#B45309'; $('orta').style.background = '#3B2410'; }
-  else if (giris) { r.textContent = o.yontem === 'Yüz' ? '⚡ Hızlı geçiş · yüzle girdin' : '✓ Girişin alındı' + (o.yontem === 'QR' ? ' (QR)' : ''); r.style.background = '#098F66'; $('orta').style.background = '#0C2A20'; }
-  else { r.textContent = 'Çıkışın alındı'; r.style.background = '#3A3B3F'; $('orta').style.background = '#1F1F1F'; }
-  $('bekleme').style.display = 'none'; $('karsilama').style.display = 'block';
+const YESIL = '#098F66', KIRMIZI = '#C22B2B', TURUNCU = '#A85A08', GRI = '#3A3B3F';
+const tarihYaz = t => new Date(t + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'});
+
+function sonucGoster(renk, im, isim, soz, ek, sure) {
+  $('sonuc').style.background = renk; $('im').textContent = im; $('im').style.color = renk;
+  $('isim').textContent = isim || ''; $('soz').textContent = soz; $('ek').textContent = ek || '';
+  $('sonuc').style.display = 'flex'; gosterimde = true;
   clearTimeout(zamanlayici);
-  zamanlayici = setTimeout(() => { $('karsilama').style.display = 'none'; $('bekleme').style.display = 'block'; $('orta').style.background = ''; }, 4000);
+  zamanlayici = setTimeout(() => { $('sonuc').style.display = 'none'; gosterimde = false; yonerge('hazir'); }, sure || 3500);
 }
+function sonuc(c) {
+  const ad = c.ad ? c.ad + ' ' + (c.soyad || '') : '';
+  const nasil = c.yontem === 'Yüz' ? 'Yüzünüz tanındı' : c.yontem === 'QR' ? 'QR kodunuz okundu' : 'Girişiniz kaydedildi';
+  const tur = c.bilet_turu && c.bilet_turu !== 'Normal' ? ', bilet türü ' + c.bilet_turu : '';
+  switch (c.durum) {
+    case 'gecti': return sonucGoster(YESIL, '✓', 'Hoş geldin ' + ad, 'Giriş yapabilirsiniz', nasil + tur + '. İyi eğlenceler!');
+    case 'cikti': return sonucGoster(GRI, '✓', 'Güle güle ' + ad, 'Çıkışınız alındı', '');
+    case 'iceride': return sonucGoster(TURUNCU, '!', ad, 'Bu biletle giriş yapıldı', 'Giriş saati ' + c.saat + '. Bir yanlışlık varsa görevliye danışın.');
+    case 'disarida': return sonucGoster(TURUNCU, '!', ad, 'Giriş kaydı yok', 'Bu etkinliğe girişiniz görünmüyor.');
+    case 'biletsiz': return sonucGoster(KIRMIZI, '✕', ad, 'Biletiniz yok', 'Bu etkinlik için biletiniz bulunamadı. Siteden bilet alabilir ya da görevliye danışabilirsiniz.', 4500);
+    case 'yetkisiz': return sonucGoster(KIRMIZI, '✕', ad, 'Bu alana giremezsiniz', c.sebep, 4500);
+    case 'gecersiz_qr': return sonucGoster(KIRMIZI, '✕', '', 'QR kodu geçersiz', 'Biletlerim sayfasındaki QR kodunu gösterin.');
+    case 'kapali': return sonucGoster(GRI, '✓', nasil + ', ' + ad, 'Kapı henüz açılmadı',
+      c.bilet ? c.bilet.ad + ' biletiniz var. Kapı ' + tarihYaz(c.bilet.tarih) + ' günü ' + c.bilet.kapi + ' saatinde açılır.' : 'Şu an süren etkinlik yok ve yaklaşan biletiniz görünmüyor.', 5000);
+  }
+}
+function disOlay(o) {
+  if (o.tip === 'Red') return sonuc({durum: o.sebep.includes('bileti yok') ? 'biletsiz' : 'yetkisiz', ad: o.ad, soyad: o.soyad, sebep: o.sebep});
+  if (o.tip === 'Giriş' && o.kayitli === false) return sonuc({durum: 'biletsiz', ad: o.ad, soyad: o.soyad});
+  sonuc({durum: o.tip === 'Giriş' ? 'gecti' : 'cikti', ad: o.ad, soyad: o.soyad, yontem: o.yontem});
+}
+
+function yonerge(d, c) {
+  const m = {
+    hazir: [yon === 'cikis' ? 'Çıkış için kameraya bakın' : 'Yüzünüzü kameraya gösterin', 'Yüzünü tanıtmayanlar telefonundaki QR kodunu kameraya okutsun.' + (alan ? ' Bu kapıdan yalnızca ' + alan + ' bileti olanlar geçer.' : '')],
+    bakiliyor: ['Bir saniye, tanınıyor…', 'Kameraya bakmaya devam edin.'],
+    taninmadi: ['QR kodunuzu okutun', 'Yüzünüz kayıtlı değil. Telefonunuzdan Biletlerim sayfasını açın, QR koduna dokunup kameraya gösterin.'],
+    goruldu: [(c && c.ad ? c.ad + ', ' : '') + 'işleminiz tamam', 'Sıradaki kişi kameraya bakabilir.'],
+  }[d] || null;
+  if (m) { $('y-bas').textContent = m[0]; $('y-alt').textContent = m[1]; }
+  $('kamera').style.borderColor = {bakiliyor: '#FACC15', taninmadi: '#EF4444', goruldu: '#22C55E'}[d] || '#3A3B3F';
+}
+function kutuCiz(k, d) {
+  const v = $('video'), kap = $('kamera').getBoundingClientRect(), el = $('kutu');
+  if (!k || !v.videoWidth) { el.style.display = 'none'; return; }
+  const o = Math.max(kap.width / v.videoWidth, kap.height / v.videoHeight), g = v.videoWidth * o, y = v.videoHeight * o;
+  el.style.cssText = `display:block;border-color:${d === 'taninmadi' ? '#EF4444' : '#FACC15'};left:${(kap.width - g) / 2 + (1 - k[0] - k[2]) * g - 4}px;top:${(kap.height - y) / 2 + k[1] * y - 4}px;width:${k[2] * g}px;height:${k[3] * y}px`;
+}
+
+function kameraHatasi(metin) { $('kam-yazi').textContent = metin; $('kam-mesaj').style.display = 'flex'; }
+async function kameraAc(id) {
+  if (!window.isSecureContext || !navigator.mediaDevices) return kameraHatasi('Kamera bu adresten açılamaz. Kapı ekranını kameranın bağlı olduğu bilgisayarda http://127.0.0.1:' + (location.port || 80) + '/kapi adresinden açın.');
+  $('kam-mesaj').style.display = 'none';
+  try {
+    if (akis) akis.getTracks().forEach(t => t.stop());
+    akis = await navigator.mediaDevices.getUserMedia({video: {deviceId: id ? {exact: id} : undefined, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    $('video').srcObject = akis;
+    akis.getVideoTracks()[0].onended = () => kameraHatasi('Kamera bağlantısı kesildi.');
+    const liste = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === 'videoinput'), s = $('kam-sec');
+    s.replaceChildren(...liste.map((x, i) => new Option(x.label || 'Kamera ' + (i + 1), x.deviceId)));
+    s.value = akis.getVideoTracks()[0].getSettings().deviceId || ''; s.style.display = liste.length > 1 ? 'block' : 'none';
+  } catch (h) {
+    akis = null;
+    kameraHatasi({NotAllowedError: 'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verip yeniden deneyin.',
+      NotFoundError: 'Bu bilgisayarda kamera bulunamadı.',
+      NotReadableError: 'Kamera başka bir programda açık. yoklama.bat ya da kamera kullanan diğer pencereleri kapatın.'}[h.name] || 'Kamera açılamadı: ' + h.message);
+  }
+}
+$('kam-dene').onclick = () => kameraAc();
+$('kam-sec').onchange = e => kameraAc(e.target.value);
+
+const tuval = document.createElement('canvas');
+async function kareGonder() {
+  const v = $('video');
+  if (akis && !gosterimde && !document.hidden && v.videoWidth) {
+    try {
+      const o = Math.min(1, 1280 / v.videoWidth); tuval.width = v.videoWidth * o; tuval.height = v.videoHeight * o;
+      tuval.getContext('2d').drawImage(v, 0, 0, tuval.width, tuval.height);
+      const f = new FormData(); f.set('csrf', csrf); f.set('yon', yon); f.set('alan', alan);
+      f.set('kare', await new Promise(r => tuval.toBlob(r, 'image/jpeg', .85)), 'kare.jpg');
+      const y = await fetch('{{ url_for("panel.kapi_kare") }}', {method: 'POST', body: f});
+      if (y.redirected || y.status === 400) { location.reload(); return; }
+      if (!y.ok) throw new Error(y.status);
+      const c = await y.json();
+      son = Math.max(son, c.son); sonRed = Math.max(sonRed, c.son_red);
+      kutuCiz(c.kutu, c.durum);
+      if (['bos', 'bakiliyor', 'taninmadi', 'goruldu'].includes(c.durum)) { if (!gosterimde) yonerge(c.durum === 'bos' ? 'hazir' : c.durum, c); }
+      else { sonuc(c); yenile(); }
+    } catch (h) { $('y-bas').textContent = 'Bağlantı bekleniyor'; $('y-alt').textContent = 'Panel penceresinin açık olduğunu kontrol edin.'; await new Promise(r => setTimeout(r, 1500)); }
+  }
+  setTimeout(kareGonder, 120);
+}
+
 async function yenile() {
   try {
     const c = await (await fetch('{{ url_for("panel.kapi_durum") }}?son=' + son + '&son_red=' + sonRed + (alan ? '&alan=' + encodeURIComponent(alan) : ''), {cache: 'no-store'})).json();
     $('saat').textContent = c.saat;
-    if (c.olay) goster(c.olay);
-    son = c.son; sonRed = c.son_red;
-    const e = c.etkinlik;
+    if (c.olay && !gosterimde && (c.son > son || c.son_red > sonRed)) disOlay(c.olay);
+    son = Math.max(son, c.son); sonRed = Math.max(sonRed, c.son_red);
+    const e = c.etkinlik, s = c.siradaki;
     if (e) {
-      $('tur').textContent = (e.tur || ''); $('ad').textContent = e.ad;
-      $('bilgi').textContent = (e.sanatci ? e.sanatci + ' · ' : '') + e.baslangic + '–' + e.bitis + (e.yer ? ' · ' + e.yer : '');
-      if (e.afis !== afisSon) {
-        afisSon = e.afis;
-        $('arka').style.backgroundImage = e.afis ? 'url(' + e.afis + ')' : ''; $('arka').classList.toggle('var', !!e.afis);
-        if (e.afis) { $('afis').src = e.afis; $('afis').style.display = 'block'; } else { $('afis').style.display = 'none'; }
-      }
+      $('tur').textContent = e.tur || ''; $('ad').textContent = e.ad;
+      $('etk-bilgi').textContent = [e.sanatci, e.baslangic + '–' + e.bitis, e.yer].filter(Boolean).join(', ');
       const d = e.doluluk; $('alt').style.visibility = 'visible';
-      $('dol-metin').innerHTML = '<b>' + d.icerde + '</b>' + (d.kapasite ? ' / ' + d.kapasite + (d.durum === 'Dolu' ? ' · <b style="color:#F87171">SALON DOLU</b>' : '') : '');
-      $('bar').style.width = (d.kapasite ? d.oran : 0) + '%';
-      $('bar').style.background = d.durum === 'Dolu' ? '#F87171' : (d.durum === 'Dolmak üzere' ? '#FFDD64' : '#FFC800');
+      $('s-kayitli').textContent = e.kayitli; $('s-gelen').textContent = e.gelen; $('s-icerde').textContent = d.icerde;
+      $('s-ic-yazi').textContent = d.durum === 'Dolu' ? 'içeride, salon dolu' : 'içeride';
+      $('bar').style.width = Math.min(100, d.kapasite ? d.oran : e.kayitli ? 100 * e.gelen / e.kayitli : 0) + '%';
+      $('bar').style.background = d.durum === 'Dolu' ? '#EF4444' : '#FFC800';
     } else {
-      afisSon = null; $('arka').classList.remove('var'); $('afis').style.display = 'none';
-      $('tur').textContent = ''; $('ad').textContent = 'Şu an etkinlik yok'; $('bilgi').textContent = ''; $('alt').style.visibility = 'hidden';
+      $('tur').textContent = s ? 'Sıradaki etkinlik' : ''; $('ad').textContent = s ? s.ad : 'Şu an etkinlik yok';
+      $('etk-bilgi').textContent = s ? tarihYaz(s.tarih) + ', kapı ' + s.kapi + ' saatinde açılır. ' + s.kayitli + ' kişi bilet aldı.' : '';
+      $('alt').style.visibility = 'hidden';
     }
-  } catch (h) { $('saat').textContent = 'bağlantı bekleniyor…'; }
+  } catch (h) { $('saat').textContent = 'bağlantı bekleniyor'; }
 }
-yenile(); setInterval(yenile, 1000);
+yonerge('hazir'); kameraAc(); kareGonder(); yenile(); setInterval(yenile, 1500);
 </script></body></html>

@@ -10,6 +10,7 @@
     <div class="v-tarih"><b>{{ t.gun }}</b><span>{{ t.ay }}</span><small>{{ t.hg }}</small></div>
     <div class="v-bilgi">
       <h3>{{ e.Ad }}</h3>
+      <p class="v-yayinci">{{ kurum_adi }}</p>
       <p>{% if e.Sanatci %}{{ e.Sanatci }} · {% endif %}{{ e.Baslangic }}{% if e.Yer %} · {{ e.Yer }}{% endif %}</p>
       {% if e.Oturum_Sayisi > 1 %}<p class="v-seri">{{ e.Oturum_Sayisi }} oturum, her hafta</p>{% endif %}
       <div class="v-yer{% if e.yer.az %} az{% endif %}{% if e.yer.dolu %} dolu{% endif %}">

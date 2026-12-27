@@ -204,7 +204,7 @@ class Web(Temel):
         db.hareket_ekle(kid, datetime.now().replace(second=0, microsecond=0), db_yolu=self.yol)
         db.giris_reddi_ekle(kid, self.eid, "VIP", "Bileti Normal", db_yolu=self.yol)
         sayfa = self.c.get(f"/etkinlikler/{self.eid}").get_data(as_text=True)
-        for parca in ("Giriş yoğunluğu", "y-cubuk", "Yetkisiz alan denemeleri", "VIP kapısı", 'name="bilet_turleri"'):
+        for parca in ("Giriş yoğunluğu", "y-cubuk", "Reddedilen girişler", "VIP kapısı", 'name="bilet_turleri"'):
             self.assertIn(parca, sayfa)
 
     def test_kapi_alan_red_olayi(self):

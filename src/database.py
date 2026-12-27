@@ -855,7 +855,8 @@ def suresi_dolan_yuzleri_sil(simdi: datetime | None = None, saat: int | None = N
                JOIN KATILIMCI KT ON KT.Kullanici_ID = V.Kullanici_ID
                JOIN ETKINLIK E ON E.Etkinlik_ID = KT.Etkinlik_ID
                GROUP BY V.Kullanici_ID
-               HAVING MAX(E.Tarih || ' ' || E.Bitis) < ?""", (sinir,)).fetchall()]
+               HAVING MAX(E.Tarih || ' ' || E.Bitis) < ? AND COALESCE(MAX(V.Izin_Tarihi), '') < ?""",
+            (sinir, sinir)).fetchall()]
         if idler:
             conn.executemany("DELETE FROM YUZ_VEKTORU WHERE Kullanici_ID = ?", [(i,) for i in idler])
     if idler:

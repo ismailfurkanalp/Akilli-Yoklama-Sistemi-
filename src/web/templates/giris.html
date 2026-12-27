@@ -8,6 +8,6 @@
   <label class="v-alan">Şifre<input name="sifre" type="password" autocomplete="current-password" required></label>
   <button class="btn v-btn genis">Giriş yap</button>
 </form>
-<p class="v-alt-not">Etkinliğe katılıyorsan telefon numaranla, etkinliği düzenliyorsan kullanıcı adınla gir. Şifreni unuttuysan etkinlik görevlisine söyle; panelden yenisini verir.</p>
+<p class="v-alt-not">Bilet alacaksan telefon numaranla, etkinlik düzenliyorsan kullanıcı adınla gir; sana ait sayfa açılır. Şifreni unuttuysan etkinlik görevlisine söyle; panelden yenisini verir.</p>
 {% endblock %}
 {% block kocan %}<span>Hesabın yok mu?</span><a class="v-kocan-btn" href="{{ url_for('panel.hesap_kayit', sonra=request.args.sonra) }}">Hesap oluştur</a>{% endblock %}

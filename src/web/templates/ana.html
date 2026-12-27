@@ -3,7 +3,8 @@
 {% block icerik %}
 <div class="ust"><div><h1>Ana Panel</h1>
   <div class="alt-baslik">{{ o.gun.strftime('%d.%m.%Y') }}, sayfa 30 saniyede bir yenilenir</div></div>
-  <a class="btn" href="{{ url_for('panel.etkinlikler') }}">{{ a.ikon('arti', 17, '#141414') }}Yeni etkinlik</a></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn ikinci" href="{{ url_for('panel.etkinlikler') }}">{{ a.ikon('arti', 17, 'currentColor') }}Yeni etkinlik</a>
+  <a class="btn" href="{{ url_for('panel.kapi') }}" target="_blank">{{ a.ikon('yuz', 17, '#141414') }}Kapı ekranını aç</a></div></div>
 {% if aktif %}
 <a class="bilet" href="{{ url_for('panel.etkinlik', eid=aktif.Etkinlik_ID) }}">
   <div class="govde">
@@ -18,11 +19,25 @@
     <div class="not2">{{ aktif_doluluk.durum }}</div>{% else %}<div class="not2">kapasite sınırı yok</div>{% endif %}
   </div>
 </a>
+{% elif siradaki %}
+<a class="bilet" href="{{ url_for('panel.etkinlik', eid=siradaki.Etkinlik_ID) }}">
+  <div class="govde">
+    <div><span class="durum" style="color:#BFC0C4">Sıradaki etkinlik</span>
+      <div class="ad">{{ siradaki.Ad }}</div></div>
+    <div class="bilgi"><span>{{ (siradaki.Tarih|takvim).uzun }}</span><span>{{ siradaki.Baslangic }}–{{ siradaki.Bitis }}</span>{% if siradaki.Yer %}<span>{{ siradaki.Yer }}</span>{% endif %}<span>Kapı açılışı {{ siradaki_kapi }}</span></div>
+  </div>
+  <div class="kocan">
+    <div class="e">Gelecek kişi</div>
+    <div class="n">{{ siradaki.Kayitli }}{% if siradaki.Kapasite %}<small> / {{ siradaki.Kapasite }}</small>{% endif %}</div>
+    <div class="not2">{{ 'bilet alan' if siradaki.Kapasite else 'bilet alan, kapasite sınırı yok' }}</div>
+  </div>
+</a>
 {% else %}
 <div class="bos-bilet"><div class="ic s" style="width:42px;height:42px">{{ a.ikon('takvim', 20) }}</div><div><b>Şu an süren etkinlik yok.</b>
   <div class="soluk">Kapıdaki girişler, etkinlik başlamadan 15 dakika önceden itibaren o etkinliğe yazılır. <a href="{{ url_for('panel.etkinlikler') }}">Etkinlik ekle</a></div></div></div>
 {% endif %}
 <div class="sayilar">
+  <div class="kart sayi"><div class="k"><div class="ic s">{{ a.ikon('kisiler') }}</div>Gelecek kişi</div><div class="v say">{{ gelecek_kisi }}</div><div class="t">bitmemiş etkinliklerin bileti</div></div>
   <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('takvim') }}</div>Bugünkü etkinlik</div><div class="v say">{{ o.etkinlikler|length }}</div><div class="t">{{ o.kayitli }} online kayıt</div></div>
   <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Bugün giriş yapan</div><div class="v say">{{ o.kisi }}</div><div class="t">{{ o.giris }} giriş</div></div>
   <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('yuz') }}</div>Hızlı geçiş (yüz)</div><div class="v say">{{ ('%' ~ o.yuz_orani) if o.yuz_orani is not none else '—' }}</div><div class="t">{{ o.yuzle }} kişi sıra beklemedi</div></div>
@@ -31,7 +46,7 @@
 <div class="iki">
   <div class="kart"><h2>Son girişler <a href="{{ url_for('panel.hareketler') }}"><small>Tümü →</small></a></h2>
     <table>{% for h in son %}<tr><td class="say soluk" style="width:70px">{{ h.Saat }}</td><td>{{ a.kisi(h) }}</td><td class="soluk" style="font-size:13px">{{ h.Etkinlik_Ad or '' }}</td><td class="sag">{{ a.yontem(h.Yontem) }} {{ a.tip(h.Tip) }}</td></tr>
-    {% else %}<tr><td class="bos">Bugün henüz giriş yok. Kamera için <code>yoklama.bat</code> çalıştırın.</td></tr>{% endfor %}</table></div>
+    {% else %}<tr><td class="bos">Bugün henüz giriş yok. Girişler için <a href="{{ url_for('panel.kapi') }}" target="_blank">kapı ekranını</a> açın.</td></tr>{% endfor %}</table></div>
   <div style="display:flex;flex-direction:column;gap:16px">
   <div class="kart"><h2>Bugünün etkinlikleri</h2>
     <table>{% for e in bugunku %}<tr><td class="say soluk tek" style="width:120px">{{ e.Baslangic }}–{{ e.Bitis }}</td><td><a href="{{ url_for('panel.etkinlik', eid=e.Etkinlik_ID) }}"><b>{{ e.Ad }}</b></a> <span class="etiket e-g">{{ e.Tur }}</span></td><td class="sag say tek">{{ e.Katilan }}{% if e.Kapasite %}<span class="soluk"> / {{ e.Kapasite }}</span>{% endif %}</td></tr>

@@ -14,6 +14,7 @@
       <div><dt>Saat</dt><dd>{{ e.Baslangic }}–{{ e.Bitis }}</dd></div>
       <div><dt>Kapılar</dt><dd>{{ kapi }}</dd></div>
       {% if e.Yer %}<div><dt>Yer</dt><dd>{{ e.Yer }}</dd></div>{% endif %}
+      <div><dt>Düzenleyen</dt><dd>{{ kurum_adi }}</dd></div>
     </dl>
 
     {% if not bitti %}
@@ -29,9 +30,9 @@
       {% if bilet_turleri|length > 1 %}<div class="v-bilet-turleri"><span>Bilet türleri</span>{% for b in bilet_turleri %}<i>{{ b }}</i>{% endfor %}</div>{% endif %}
       {% if bitti %}<p class="v-uyari">Bu etkinlik sona erdi.</p>
       {% elif yer.dolu %}<p class="v-uyari">Kontenjan doldu, yeni kayıt alınmıyor.</p>
-      {% elif zaten %}<a class="btn v-btn genis" href="{{ url_for('panel.hesabim') }}">✓ Kayıtlısın · biletini gör</a>
-      {% elif kayit_acik %}<a class="btn v-btn genis" href="{{ url_for('panel.online_kayit', kod=e.Kayit_Kodu) }}">{{ 'Tek tıkla kaydol' if oturum_katilimci else 'Kaydol, sırada bekleme' }}</a>
-        <p class="v-alt-not">Ücretsiz kayıt. Kişisel QR biletin hemen gelir; istersen yüzünü tanıtıp kapıdan kameraya bakarak girersin.</p>
+      {% elif zaten %}<a class="btn v-btn genis" href="{{ url_for('panel.hesabim') }}">✓ Biletin var, biletini gör</a>
+      {% elif kayit_acik %}<a class="btn v-btn genis" href="{{ url_for('panel.online_kayit', kod=e.Kayit_Kodu) }}">Bilet al</a>
+        <p class="v-alt-not">Ücretsiz. Kişisel QR biletin hemen gelir; istersen yüzünü tanıtıp kapıdan kameraya bakarak girersin.</p>
       {% else %}<p class="v-uyari">Online kayıt şu an kapalı. Bilgi için düzenleyiciye başvurun.</p>{% endif %}
     </div>
 

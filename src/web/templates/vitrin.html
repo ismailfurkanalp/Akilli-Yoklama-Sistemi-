@@ -15,9 +15,9 @@
   <div class="v-sahne-govde">
     <span class="v-sahne-ust">{% if aktif and aktif.Etkinlik_ID == e.Etkinlik_ID %}<i class="v-nabiz"></i>Şu an sahnede{% else %}Sıradaki etkinlik{% endif %} · {{ e.Tur }}</span>
     <h1><a href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{{ e.Ad }}</a></h1>
-    <p class="v-sahne-bilgi">{% if e.Sanatci %}<b>{{ e.Sanatci }}</b>{% endif %}<span>{{ t.uzun }}, {{ e.Baslangic }}</span>{% if e.Yer %}<span>{{ e.Yer }}</span>{% endif %}</p>
+    <p class="v-sahne-bilgi">{% if e.Sanatci %}<b>{{ e.Sanatci }}</b>{% endif %}<span>{{ t.uzun }}, {{ e.Baslangic }}</span>{% if e.Yer %}<span>{{ e.Yer }}</span>{% endif %}<span>Düzenleyen: {{ kurum_adi }}</span></p>
     <div class="v-sahne-eylem">
-      <a class="btn v-btn" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{% if e.Kayit_Acik %}Kaydol, sırada bekleme{% else %}Ayrıntılar{% endif %}</a>
+      <a class="btn v-btn" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{% if e.Kayit_Acik %}Bilet al{% else %}Ayrıntılar{% endif %}</a>
       <span class="v-sahne-yer{% if e.yer.az %} az{% endif %}">{{ e.yer.metin }}</span></div>
   </div>
   <div class="v-sahne-kocan" aria-hidden="true"><b>{{ t.gun }}</b><span>{{ t.ay }}</span><small>{{ t.hg }} · {{ e.Baslangic }}</small></div>
