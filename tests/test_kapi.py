@@ -139,9 +139,10 @@ class KapiSayfasi(Temel):
         self.assertEqual(self._kare(self._csrf("/giris"), self.qr).status_code, 302)
         self.assertEqual(self.c.get(f"/bilet/{kod}/durum").get_json()["girisler"], {})
         self.c.post("/giris", data={"csrf": self._csrf("/giris"), "kimlik": "admin", "sifre": "gizli1234"})
-        s = self.c.get("/kapi").get_data(as_text=True)
+        s = self.c.get(f"/kapi?etkinlik={e}").get_data(as_text=True)
         for parca in ("Giriş yapabilirsiniz", "QR kodunuzu okutun", 'id="video"'):
             self.assertIn(parca, s)
+        self.assertIn("<title>Konser kapısı", s)
         self.assertEqual(self._kare("yanlis", self.qr).status_code, 400)
         c = self._kare(self._csrf("/etkinlikler"), self.qr).get_json()
         self.assertEqual(c["durum"], "gecti")
@@ -149,6 +150,28 @@ class KapiSayfasi(Temel):
         self.assertIsNone(d["olay"])
         self.assertEqual((d["etkinlik"]["kayitli"], d["etkinlik"]["gelen"]), (1, 1))
         self.assertIn(str(e), self.c.get(f"/bilet/{kod}/durum").get_json()["girisler"])
+
+    def test_etkinlik_secilir(self):
+        a = self.etkinlik()
+        b = db.etkinlik_ekle("Aynı Anda Seminer", self.simdi.strftime("%Y-%m-%d"), "00:00", "23:59", db_yolu=self.yol, tur="Seminer", kayit_acik=True)
+        g = self.etkinlik(gun=5)
+        for e in (b, g):
+            db.katilimci_ekle(e, self.kid, db_yolu=self.yol)
+        self.c.post("/giris", data={"csrf": self._csrf("/giris"), "kimlik": "admin", "sifre": "gizli1234"})
+        s = self.c.get("/kapi").get_data(as_text=True)
+        self.assertIn("Hangi etkinliğin kapısı?", s)
+        self.assertLess(s.index("Kapıyı aç"), s.index("Şimdi dene"))
+        self.assertEqual(self.c.get("/kapi?etkinlik=999").status_code, 404)
+        csrf = self._csrf("/etkinlikler")
+        def kare(e, **ek):
+            return self.c.post("/kapi/kare", data={"csrf": csrf, "etkinlik": e, "kare": (io.BytesIO(self.qr), "k.jpg"), **ek},
+                               content_type="multipart/form-data").get_json()
+        self.assertEqual(kare(a)["durum"], "biletsiz")
+        self.assertEqual((kare(b)["durum"], kare(g)["durum"]), ("gecti", "kapali"))
+        self.assertEqual(self.c.get(f"/kapi/durum?etkinlik={a}").get_json()["etkinlik"]["gelen"], 0)
+        self.assertEqual(self.c.get(f"/kapi/durum?etkinlik={b}").get_json()["etkinlik"]["gelen"], 1)
+        self.k.son.clear()
+        self.assertEqual(self.k.isle(self.qr, db_yolu=self.yol, etkinlik_id=g, erken=True)["durum"], "gecti")
 
 
 if __name__ == "__main__":

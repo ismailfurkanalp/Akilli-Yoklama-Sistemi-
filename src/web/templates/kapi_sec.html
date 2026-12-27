@@ -1,0 +1,31 @@
+{% extends 'taban.html' %}{% block baslik %}Kapı ekranı{% endblock %}
+{% block bas %}<style>
+.ks{display:flex;flex-direction:column;gap:14px}
+.ks-satir{display:grid;grid-template-columns:84px minmax(0,1fr) auto auto;gap:22px;align-items:center;padding:16px 20px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:16px}
+.ks-satir.acik{border:2px solid var(--vurgu)}
+.ks-afis{width:84px;height:105px;border-radius:10px;object-fit:cover;background:var(--gri-a);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--soluk)}
+.ks h2{margin:4px 0;font-size:21px;display:block;overflow-wrap:anywhere}.ks p{margin:0;color:var(--soluk)}
+.ks-durum{font-size:13.5px;font-weight:700;color:var(--soluk)}.acik .ks-durum{color:var(--yesil-k)}
+.ks-say{text-align:right;color:var(--soluk);font-size:14px}.ks-say b{display:block;font-size:26px;color:var(--murekkep);line-height:1.1}
+.ks-dugme{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}.ks-dugme .btn{justify-content:center}
+@media(max-width:820px){.ks-satir{grid-template-columns:64px minmax(0,1fr)}.ks-afis{width:64px;height:80px}.ks-say{text-align:left}.ks-say b{display:inline;font-size:18px}}
+</style>{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Hangi etkinliğin kapısı?</h1>
+  <div class="alt-baslik">{% if alan %}{{ alan }} alanı için etkinlik seç.{% else %}Seçtiğin etkinliğin bileti olanlar yüzüyle ya da QR koduyla geçer.{% endif %}</div></div></div>
+<div class="ks">
+{% for e in liste %}{% set t = e.Tarih|takvim %}
+<div class="ks-satir{% if e.zaman == 'acik' %} acik{% endif %}">
+  {% if e.Afis %}<img class="ks-afis" src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="">{% else %}<span class="ks-afis">{{ e.Tur }}</span>{% endif %}
+  <div><span class="ks-durum">{% if e.zaman == 'acik' %}Kapı şu an açık{% elif e.Tarih == bugun %}Bugün, kapı {{ e.kapi }} saatinde açılır{% else %}Kapı {{ t.uzun }} {{ e.kapi }} saatinde açılır{% endif %}</span>
+    <h2>{{ e.Ad }}</h2><p>{{ t.uzun }}, {{ e.Baslangic }}–{{ e.Bitis }}{% if e.Yer %}, {{ e.Yer }}{% endif %}</p></div>
+  <div class="ks-say"><b>{{ e.Kayitli }}</b> gelecek kişi</div>
+  <div class="ks-dugme">
+    {% if e.zaman == 'acik' %}<a class="btn" href="{{ url_for('panel.kapi', etkinlik=e.Etkinlik_ID, alan=alan or None) }}">Kapıyı aç</a>
+    {% else %}<a class="btn ikinci" href="{{ url_for('panel.kapi', etkinlik=e.Etkinlik_ID, alan=alan or None, erken=1) }}" onclick="return confirm('Bu etkinliğin kapı saati henüz gelmedi. Deneme için şimdi açılsın mı? Yapılan girişler bu etkinliğe yazılır.')">Şimdi dene</a>{% endif %}</div>
+</div>
+{% else %}
+<div class="bos-bilet"><div><b>Kapısı açılacak etkinlik yok.</b><div class="soluk"><a href="{{ url_for('panel.etkinlikler') }}">Etkinlik ekle</a>, burada listelensin.</div></div></div>
+{% endfor %}
+</div>
+{% endblock %}

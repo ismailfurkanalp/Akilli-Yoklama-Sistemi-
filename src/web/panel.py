@@ -796,9 +796,18 @@ def bilet_hesap(kod: str):
 @panel.route("/kapi")
 @giris_gerekli
 def kapi():
+    alan = request.args.get("alan", "").strip()
+    eid = request.args.get("etkinlik", type=int)
+    if not eid:
+        bugun = date.today().isoformat()
+        liste = [e | {"zaman": kapi_kamera.etkinlik_zamani(e), "kapi": kapi_kamera.kapi_saati(e)}
+                 for e in db.etkinlikleri_listele(bugun, None, dbp())]
+        liste = sorted((e for e in liste if e["zaman"] != "bitti"), key=lambda e: e["zaman"] != "acik")
+        return render_template("kapi_sec.html", liste=liste, bugun=bugun, alan=alan)
+    e = db.etkinlik_getir(eid, dbp()) or abort(404)
     yon = request.args.get("yon", "giris")
     return render_template("kapi.html", son=db.son_log_id(dbp()), son_red=db.son_red_id(dbp()),
-                           alan=request.args.get("alan", "").strip(), yon=yon if yon in kapi_kamera.YONLER else "giris")
+                           alan=alan, yon=yon if yon in kapi_kamera.YONLER else "giris", e=e, erken=bool(request.args.get("erken")))
 
 
 @panel.route("/kapi/kare", methods=["POST"])
@@ -806,9 +815,14 @@ def kapi():
 def kapi_kare():
     dosya = request.files.get("kare")
     yon = request.form.get("yon", "giris")
-    kamera = current_app.extensions.setdefault("kapi_kamerasi", kapi_kamera.KapiKamerasi())
-    sonuc = kamera.isle(dosya.read() if dosya else b"", yon if yon in kapi_kamera.YONLER else "giris",
-                        request.form.get("alan", "").strip() or None, dbp())
+    yon = yon if yon in kapi_kamera.YONLER else "giris"
+    alan = request.form.get("alan", "").strip() or None
+    eid = request.form.get("etkinlik", type=int)
+    if eid and not db.etkinlik_getir(eid, dbp()):
+        abort(404)
+    kamera = current_app.extensions.setdefault("kapilar", {}).setdefault((eid, yon, alan), kapi_kamera.KapiKamerasi())
+    sonuc = kamera.isle(dosya.read() if dosya else b"", yon, alan, dbp(), etkinlik_id=eid,
+                        erken=request.form.get("erken") == "1")
     return jsonify(sonuc | {"son": db.son_log_id(dbp()), "son_red": db.son_red_id(dbp())})
 
 
@@ -818,16 +832,18 @@ def kapi_durum():
     onceki = request.args.get("son", type=int) or 0
     onceki_red = request.args.get("son_red", type=int) or 0
     alan = request.args.get("alan", "").strip() or None
-    aktif = db.aktif_etkinlik(db_yolu=dbp())
+    eid = request.args.get("etkinlik", type=int)
+    aktif = db.etkinlik_getir(eid, dbp()) if eid else db.aktif_etkinlik(db_yolu=dbp())
     son, son_red = db.son_log_id(dbp()), db.son_red_id(dbp())
     olay = None
-    redler = [r for r in db.giris_redleri(son_id=onceki_red, db_yolu=dbp()) if not alan or r["Alan"] == alan]
+    redler = [r for r in db.giris_redleri(son_id=onceki_red, db_yolu=dbp())
+             if (not alan or r["Alan"] == alan) and (not eid or r["Etkinlik_ID"] == eid)]
     if redler:
         r = redler[0]
         olay = {"ad": r["Ad"], "soyad": r["Soyad"], "tip": "Red", "sebep": r["Sebep"], "alan": r["Alan"], "saat": r["Saat"]}
     elif son > onceki:
         h = db.hareket_ayrintisi(son, dbp())
-        if h and (not alan or h["Alan"] == alan):
+        if h and (not alan or h["Alan"] == alan) and (not eid or h["Etkinlik_ID"] == eid):
             olay = {"ad": h["Ad"], "soyad": h["Soyad"], "tip": h["Tip"], "yontem": h["Yontem"],
                     "kayitli": h["kayitli"], "saat": h["Saat"],
                     "etkinlik": h["etkinlik"]["Ad"] if h["etkinlik"] else None}
@@ -836,7 +852,8 @@ def kapi_durum():
         cevap["etkinlik"] = {"ad": aktif["Ad"], "tur": aktif["Tur"], "yer": aktif["Yer"], "sanatci": aktif.get("Sanatci"),
                              "afis": url_for("panel.afis", ad=aktif["Afis"]) if aktif.get("Afis") else None,
                              "baslangic": aktif["Baslangic"], "bitis": aktif["Bitis"],
-                             "doluluk": etkinlik_dolulugu(aktif), "kayitli": aktif["Kayitli"], "gelen": aktif["Katilan"]}
+                             "doluluk": etkinlik_dolulugu(aktif), "kayitli": aktif["Kayitli"], "gelen": aktif["Katilan"],
+                             "tarih": aktif["Tarih"], "kapi": kapi_kamera.kapi_saati(aktif), "zaman": kapi_kamera.etkinlik_zamani(aktif)}
     else:
         s = next(iter(db.vitrin_etkinlikleri(db_yolu=dbp())), None)
         if s:

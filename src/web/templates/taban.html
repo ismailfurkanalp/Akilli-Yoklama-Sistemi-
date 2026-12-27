@@ -18,7 +18,7 @@
     {% for uc, ad, ik in [('panel.ana','Ana Panel','ana'),('panel.etkinlikler','Etkinlikler','takvim'),('panel.kisiler','Kişiler','kisiler'),('panel.hareketler','Giriş / Çıkış','hareket'),('panel.katilim_raporu','Katılım Raporu','devam'),('panel.ayarlar','Ayarlar','ayar')] %}
     <a class="nav{% if sayfa == uc or (uc == 'panel.kisiler' and sayfa == 'panel.kisi_duzenle') or (uc == 'panel.etkinlikler' and sayfa == 'panel.etkinlik') %} on{% endif %}" href="{{ url_for(uc) }}">{{ a.ikon(ik) }}{{ ad }}</a>
     {% endfor %}
-    <a class="nav" href="{{ url_for('panel.kapi') }}" target="_blank">{{ a.ikon('icerde') }}Kapı Ekranı ↗</a>
+    <a class="nav{% if sayfa == 'panel.kapi' %} on{% endif %}" href="{{ url_for('panel.kapi') }}">{{ a.ikon('icerde') }}Kapı Ekranı</a>
     <a class="nav" href="{{ url_for('panel.vitrin') }}" target="_blank">{{ a.ikon('takvim') }}Etkinlik Sayfası ↗</a>
     <div class="alt">Oturum: <b>{{ yonetici }}</b>
       <form method="post" action="{{ url_for('panel.cikis') }}">{{ a.csrf() }}<button>Çıkış yap</button></form>

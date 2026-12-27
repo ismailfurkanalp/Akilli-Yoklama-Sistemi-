@@ -31,7 +31,7 @@ yönetim paneline yönlenir.
 - Canlı yoklama listesi, giriş yoğunluğu grafiği, katılım raporu; yazdırma ve PDF çıktısı
 - Bilet türüne göre alan yetkisi: VIP alanına yalnızca VIP bileti olan girer
 - Gelecek kişi sayısı, giriş yapanlar ve salondaki kişi sayısı
-- Kapı ekranı: bilgisayarın kamerasını tarayıcıda açar, yüzü ya da telefondaki QR kodunu tanır, "Giriş yapabilirsiniz" der
+- Kapı ekranı: etkinlik seçilir, bilgisayarın kamerasını tarayıcıda açar, yüzü ya da telefondaki QR kodunu tanır, "Giriş yapabilirsiniz" der
 
 **Kapıdaki kamera**
 - Yüz tanıma ve QR okuma aynı anda çalışır; yüzü kayıtlı olmayandan QR kodu istenir
@@ -64,7 +64,7 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (159 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (160 test) |
 
 ## Klasör yapısı
 

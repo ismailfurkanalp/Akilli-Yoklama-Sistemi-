@@ -46,16 +46,29 @@ def kapi_saati(etkinlik: dict) -> str:
             - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
 
 
+def etkinlik_zamani(etkinlik: dict, simdi: datetime | None = None) -> str:
+    an = (simdi or datetime.now()).strftime("%Y-%m-%d %H:%M")
+    if an > f"{etkinlik['Tarih']} {etkinlik['Bitis']}":
+        return "bitti"
+    acilis = datetime.strptime(f"{etkinlik['Tarih']} {etkinlik['Baslangic']}", "%Y-%m-%d %H:%M") \
+        - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)
+    return "acik" if an >= acilis.strftime("%Y-%m-%d %H:%M") else "erken"
+
+
 def siradaki_bilet(kid: int, db_yolu=None) -> dict | None:
     simdi = datetime.now().strftime("%Y-%m-%d %H:%M")
     return next((b for b in db.kisinin_biletleri(kid, db_yolu) if f"{b['Tarih']} {b['Bitis']}" > simdi), None)
 
 
-def gecis(kisi: dict, yontem: str, yon: str = "giris", alan: str | None = None, db_yolu=None) -> dict:
+def gecis(kisi: dict, yontem: str, yon: str = "giris", alan: str | None = None, db_yolu=None,
+          etkinlik_id: int | None = None, erken: bool = False) -> dict:
     kid = kisi["Kullanici_ID"]
     sonuc = {"ad": kisi["Ad"], "soyad": kisi["Soyad"], "yontem": yontem, "saat": datetime.now().strftime("%H:%M")}
-    etkinlik = db.aktif_etkinlik(db_yolu=db_yolu)
-    if not etkinlik:
+    etkinlik = db.etkinlik_getir(etkinlik_id, db_yolu) if etkinlik_id else db.aktif_etkinlik(db_yolu=db_yolu)
+    zaman = etkinlik_zamani(etkinlik) if etkinlik else "erken"
+    if zaman == "bitti":
+        return sonuc | {"durum": "bitti", "etkinlik": etkinlik["Ad"]}
+    if not etkinlik or (zaman == "erken" and not erken):
         b = siradaki_bilet(kid, db_yolu)
         return sonuc | {"durum": "kapali", "bilet": {"ad": b["Ad"], "tarih": b["Tarih"], "kapi": kapi_saati(b)} if b else None}
     eid = etkinlik["Etkinlik_ID"]
@@ -85,15 +98,18 @@ class KapiKamerasi:
         self.ardisik: tuple[int | None, int] = (None, 0)
         self.taninmayan = 0
         self.son: dict = {}
+        self.secim: dict = {}
 
     def _sessiz_mi(self, anahtar, simdi: float) -> bool:
         return simdi - self.son.get(anahtar, -1e9) < SESSIZ_SN
 
-    def isle(self, veri: bytes, yon: str = "giris", alan: str | None = None, db_yolu=None, simdi: float | None = None) -> dict:
+    def isle(self, veri: bytes, yon: str = "giris", alan: str | None = None, db_yolu=None, simdi: float | None = None,
+             etkinlik_id: int | None = None, erken: bool = False) -> dict:
         kare = kare_oku(veri)
         if kare is None:
             return {"durum": "bos"}
         with self.kilit:
+            self.secim = {"etkinlik_id": etkinlik_id, "erken": erken}
             simdi = time.time() if simdi is None else simdi
             self.son = {a: t for a, t in self.son.items() if simdi - t < SESSIZ_SN}
             metin = qr_oku(kare)
@@ -106,7 +122,7 @@ class KapiKamerasi:
             return {"durum": "goruldu", "ad": kisi["Ad"]}
         self.son[anahtar] = simdi
         self.ardisik, self.taninmayan = (None, 0), 0
-        return gecis(kisi, yontem, yon, alan, db_yolu)
+        return gecis(kisi, yontem, yon, alan, db_yolu, **self.secim)
 
     def _qr(self, metin, yon, alan, db_yolu, simdi) -> dict:
         kisi = db.qr_ile_kullanici(metin, db_yolu)
