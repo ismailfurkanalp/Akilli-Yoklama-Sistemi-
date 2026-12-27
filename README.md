@@ -18,8 +18,11 @@ Ekran görüntülerindeki etkinlikler ve kişiler örnektir.
 
 ## Neler yapıyor?
 
+Site tek giriş ekranıyla açılır. Telefon numarasıyla giren katılımcı etkinliklere, kullanıcı adıyla giren düzenleyici
+yönetim paneline yönlenir.
+
 **Katılımcı**
-- Etkinlikleri arar, türe ve tarihe göre süzer, online kaydolur
+- Giriş yapınca bilet alınabilecek etkinlikleri görür; arar, türe ve tarihe göre süzer
 - Telefon numarası ve şifreyle hesap açar, biletlerini tek yerde görür
 - 5 kareyle yüzünü tanıtır ya da QR koduyla girer; yüz verisini istediği an siler
 
@@ -27,10 +30,12 @@ Ekran görüntülerindeki etkinlikler ve kişiler örnektir.
 - Etkinlik, kontenjan, bilet türü (Normal, VIP...) ve afiş yönetimi
 - Canlı yoklama listesi, giriş yoğunluğu grafiği, katılım raporu; yazdırma ve PDF çıktısı
 - Bilet türüne göre alan yetkisi: VIP alanına yalnızca VIP bileti olan girer
-- Kapı ekranı: tanınan kişiyi adıyla karşılar, doluluğu gösterir
+- Gelecek kişi sayısı, giriş yapanlar ve salondaki kişi sayısı
+- Kapı ekranı: bilgisayarın kamerasını tarayıcıda açar, yüzü ya da telefondaki QR kodunu tanır, "Giriş yapabilirsiniz" der
 
 **Kapıdaki kamera**
-- Yüz tanıma ve QR okuma aynı anda çalışır
+- Yüz tanıma ve QR okuma aynı anda çalışır; yüzü kayıtlı olmayandan QR kodu istenir
+- Biletsiz kişi ve aynı biletle ikinci giriş kabul edilmez; geçiş telefondaki bilete anında yansır
 - Yeşil: tanındı. Sarı: tanınıyor. Kırmızı: tanınmadı
 
 ## Nasıl çalışıyor?
@@ -56,10 +61,10 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `kurulum.bat` | Sanal ortamı ve paketleri kurar, ortamı kontrol eder |
 | `panel.bat` | Web sitesini açar: http://127.0.0.1:5000 (ilk açılışta yönetici hesabı oluşturulur) |
 | `panel_ag.bat` | Siteyi aynı ağdaki telefon ve bilgisayarlara da açar |
-| `yoklama.bat` | Kapı kamerasını başlatır (Q/ESC: çıkış) |
+| `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (148 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (159 test) |
 
 ## Klasör yapısı
 
@@ -68,7 +73,8 @@ database/schema.sql   Veri tabanı tabloları
 src/database.py       Veri tabanı işlemleri
 src/yuz_isleme.py     Yüz bulma, vektör çıkarma, eşleştirme
 src/yuz_on_kayit.py   Tarayıcıdan gelen 5 kareyle yüz kaydı
-src/tanima.py         Kapı kamerası: canlı tanıma, QR, alan yetkisi
+src/kapi.py           Kapı ekranı: tarayıcı kamerasından yüz ve QR ile geçiş
+src/tanima.py         Ayrı pencerede çalışan kapı kamerası
 src/katilim.py        Katılım ve giriş yoğunluğu hesapları
 src/web/              Flask uygulaması: panel, vitrin, REST API, şablonlar, stiller
 tests/                Otomatik testler
