@@ -315,7 +315,9 @@ def etkinlikler():
         return redirect(url_for("panel.etkinlikler"))
     bugun = date.today()
     bas = _tarih_al("baslangic", bugun - timedelta(days=7))
-    bit = _tarih_al("bitis", bugun + timedelta(days=30))
+    ileri = db.etkinlikleri_listele(bugun.isoformat(), None, dbp())
+    son = max([bugun + timedelta(days=30)] + [date.fromisoformat(e["Tarih"]) for e in ileri[-1:]])
+    bit = _tarih_al("bitis", son)
     liste = db.etkinlikleri_listele(bas.isoformat(), bit.isoformat(), dbp())
     aktif = db.aktif_etkinlik(db_yolu=dbp())
     return render_template("etkinlikler.html", liste=liste, bas=bas, bit=bit, bugun=bugun,

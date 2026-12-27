@@ -203,6 +203,7 @@ class WebVeApi(unittest.TestCase):
                                               "bitis": "14:00", "yer": "", "katilimci_rol": "", "csrf": t})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(len(db.etkinlikleri_listele(db_yolu=self.yol)), 2)
+        self.assertIn("01.12.2099", self.c.get("/etkinlikler").get_data(as_text=True))
         db.hareket_ekle(self.ali, db_yolu=self.yol, yontem="QR")
         sayfa = self.c.get(f"/etkinlikler/{self.eid}").get_data(as_text=True)
         self.assertIn("Ali Yılmaz", sayfa)
