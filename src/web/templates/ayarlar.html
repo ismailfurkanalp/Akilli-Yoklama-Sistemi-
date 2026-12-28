@@ -15,7 +15,10 @@
       <div><button class="btn">Kaydet</button></div></form></div>
   <div class="kart"><h2>API anahtarı <small>diğer uygulamalar için</small></h2>
     {% if ayar.api_anahtari %}
-      <div class="anahtar"><input readonly value="{{ ayar.api_anahtari }}" onclick="this.select()"></div>
+      {% if yeni_anahtar %}<div class="mesaj tamam">Yeni anahtar oluşturuldu. Şimdi kopyala; bir daha gösterilmez. Eski anahtar artık çalışmaz.</div>
+      <div class="anahtar"><input readonly value="{{ yeni_anahtar }}" onclick="this.select()" aria-label="Yeni API anahtarı"></div>
+      {% else %}<div class="anahtar"><input readonly disabled value="{{ ayar.api_anahtari[:6] }}••••••••••••••••" aria-label="API anahtarı (gizli)"></div>
+      <p class="not">Anahtarın tamamı gösterilmez. Kaybettiysen yenisini oluştur.</p>{% endif %}
       <p class="not">Örnek istek:</p>
       <pre>curl -H "X-API-Key: {{ ayar.api_anahtari[:6] }}…" {{ api_url }}/durum</pre>
     {% else %}<p class="soluk">API kapalı. Bilet satış sistemi, mobil uygulama veya turnike bağlamak için anahtar oluşturun.</p>{% endif %}

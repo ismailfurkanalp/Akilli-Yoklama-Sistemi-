@@ -10,8 +10,11 @@
 {% block bas %}{% endblock %}
 </head>
 <body>
+<header class="m-cubuk"><div class="logo"><div class="m">{{ a.ikon('yuz', 19, '#141414') }}</div>{{ kurum_adi }}</div>
+  <button type="button" class="m-menu" data-menu aria-expanded="false" aria-controls="yan-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button></header>
 <div class="duzen">
-  <nav class="yan">
+  <div class="m-perde" data-menu-kapat></div>
+  <nav class="yan" id="yan-menu" aria-label="Ana menü">
     <div class="logo"><div class="m">{{ a.ikon('yuz', 22, '#141414') }}</div>
       <div>{{ kurum_adi }}<small>Akıllı Yoklama</small></div></div>
     {% set sayfa = request.endpoint %}

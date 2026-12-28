@@ -1,6 +1,6 @@
   {% for b in yaklasan %}{% set t = b.Tarih|takvim %}
   <article class="v-bilet{% if b.simdi_acik %} acik{% endif %}" data-etkinlik="{{ b.Etkinlik_ID }}"{% if b.Geldi %} data-geldi{% endif %}>
-    <div class="v-bilet-afis{% if not b.Afis %} bos{% endif %}">{% if b.Afis %}<img src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="">{% endif %}
+    <div class="v-bilet-afis{% if not b.Afis %} bos{% endif %}">{% if b.Afis %}<img class="zemin" src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="" aria-hidden="true"><img src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="{{ b.Ad }} afişi">{% endif %}
       <span class="v-tur">{{ b.Tur }}</span>{% if b.Bilet_Turu != 'Normal' %}<span class="v-bilet-turu">{{ b.Bilet_Turu }}</span>{% endif %}</div>
     <div class="v-bilet-bilgi">
       <h2>{{ b.Ad }}</h2><p class="v-yayinci">{{ kurum_adi }}</p>{% if b.Sanatci %}<p class="v-sanatci kucuk">{{ b.Sanatci }}</p>{% endif %}
@@ -12,7 +12,7 @@
       {% if loop.first %}<button type="button" class="v-qr-ac" data-qr-ac aria-label="QR kodunu tam ekran göster"><img src="data:image/png;base64,{{ qr_resmi }}" alt="Kişisel giriş QR kodu"></button><p class="v-alt-not">Kapıda dokun, büyüt ve kameraya göster</p>
       {% else %}<p class="v-alt-not">Aynı QR kodu bütün etkinliklerinde geçerli.</p>{% endif %}
       {% if yuz_kayitli %}<span class="v-rozet yuz">✓ Yüzle hızlı geçiş açık</span>
-      {% else %}<a class="v-rozet" href="{{ url_for('panel.yuz_tanit', kod=kod) }}">⚡ Yüzünü tanıt, sırada bekleme</a>{% endif %}
+      {% else %}<a class="v-rozet" href="{{ url_for('panel.yuz_tanit', kod=kod) }}">Yüzünü tanıt, sırada bekleme</a>{% endif %}
     </div>
   </article>
   {% else %}
@@ -41,7 +41,7 @@
           if (tam.open) tam.close();
           gecti.showModal(); return;
         }
-      } catch (h) {}
+      } catch (h) { }
       setTimeout(sor, 2500);
     }
     sor();

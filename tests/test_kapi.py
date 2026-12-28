@@ -135,7 +135,7 @@ class KapiSayfasi(Temel):
     def test_bastan_sona(self):
         e = self.etkinlik(kapasite=50)
         db.katilimci_ekle(e, self.kid, db_yolu=self.yol)
-        kod = db.qr_kodu_getir(self.kid, db_yolu=self.yol)
+        kod = db.baglanti_kodu_getir(self.kid, self.yol)
         self.assertEqual(self._kare(self._csrf("/giris"), self.qr).status_code, 302)
         self.assertEqual(self.c.get(f"/bilet/{kod}/durum").get_json()["girisler"], {})
         self.c.post("/giris", data={"csrf": self._csrf("/giris"), "kimlik": "admin", "sifre": "gizli1234"})

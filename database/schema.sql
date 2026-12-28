@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS QR_KODU (
     Kullanici_ID  INTEGER PRIMARY KEY,
     Kod           TEXT NOT NULL UNIQUE,
     Olusturma     TEXT NOT NULL,
+    Baglanti      TEXT,
     FOREIGN KEY (Kullanici_ID) REFERENCES KULLANICI(Kullanici_ID)
         ON DELETE CASCADE
 );

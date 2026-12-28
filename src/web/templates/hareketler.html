@@ -4,7 +4,7 @@
 <div class="kart"><form class="form-satir">
   <label class="alan">Başlangıç<input type="date" name="baslangic" value="{{ bas.isoformat() }}"></label>
   <label class="alan">Bitiş<input type="date" name="bitis" value="{{ bit.isoformat() }}"></label>
-  <label class="alan">Kişi<select name="kisi"><option value="">Tümü</option>{% for k in kisiler %}<option value="{{ k.Kullanici_ID }}"{% if k.Kullanici_ID == kisi %} selected{% endif %}>{{ k.Ad }} {{ k.Soyad }}</option>{% endfor %}</select></label>
+  <label class="alan">Kişi<select name="kisi"><option value="">Tümü</option>{% for k in kisiler %}<option value="{{ k.Kullanici_ID }}"{% if k.Kullanici_ID == kisi %} selected{% endif %}>{{ k.Ad }} {{ k.Soyad }} #{{ k.Kullanici_ID }}</option>{% endfor %}</select></label>
   <label class="alan">Tip<select name="tip"><option value="">Tümü</option>{% for t in tipler %}<option{% if t == tip %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
   <button class="btn ikinci">Filtrele</button></form></div>
 <div class="kart" style="padding:8px 20px">
@@ -16,9 +16,10 @@
   {% else %}<tr><td colspan="7" class="bos">Bu aralıkta hareket yok.</td></tr>{% endfor %}</table></div>
 <div class="kart"><h2>Elle hareket ekle <small>kamera arızası, unutulan çıkış vb.</small></h2>
   <form method="post" class="form-satir">{{ a.csrf() }}
-    <label class="alan">Kişi<select name="kisi" required>{% for k in kisiler %}<option value="{{ k.Kullanici_ID }}">{{ k.Ad }} {{ k.Soyad }}</option>{% endfor %}</select></label>
+    <label class="alan">Kişi<select name="kisi" required>{% for k in kisiler %}<option value="{{ k.Kullanici_ID }}">{{ k.Ad }} {{ k.Soyad }} #{{ k.Kullanici_ID }}</option>{% endfor %}</select></label>
     <label class="alan">Tarih<input type="date" name="tarih" value="{{ bugun.isoformat() }}" required></label>
     <label class="alan">Saat<input type="time" name="saat" value="{{ simdi_saat }}" required></label>
     <label class="alan">Tip<select name="tip">{% for t in tipler %}<option>{{ t }}</option>{% endfor %}</select></label>
+    <label class="alan">Etkinlik<select name="etkinlik" style="max-width:280px"><option value="">Otomatik (tarih ve saate göre)</option>{% for e in etkinlikler %}<option value="{{ e.Etkinlik_ID }}">{{ e.Ad }}, {{ e.Tarih|tarih }}</option>{% endfor %}</select></label>
     <button class="btn">Ekle</button></form></div>
 {% endblock %}

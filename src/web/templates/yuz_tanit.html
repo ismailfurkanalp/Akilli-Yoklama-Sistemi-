@@ -45,6 +45,9 @@ const ADIMLAR = [
 ];
 const fotolar = Array(ADIMLAR.length).fill(null);
 const $ = id => document.getElementById(id);
+function mesajYaz(tur, metin) {
+  const d = document.createElement('div'); d.className = 'mesaj ' + tur; d.textContent = metin; $('sonuc').replaceChildren(d);
+}
 function ciz() {
   $('adimlar').innerHTML = ADIMLAR.map(([b, a], i) => `
     <div class="adim${fotolar[i] ? ' tamam' : ''}" id="adim${i}">
@@ -88,7 +91,7 @@ async function kameraAc() {
   try {
     akis = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
   } catch (h) {
-    $('sonuc').innerHTML = '<div class="mesaj hata">Kameraya erişilemedi. Tarayıcının kamera iznini verin ve kamerayı başka bir programın (ör. yoklama.bat) kullanmadığından emin olun.</div>';
+    mesajYaz('hata', 'Kameraya erişilemedi. Tarayıcının kamera iznini verin ve kamerayı başka bir programın (ör. yoklama.bat) kullanmadığından emin olun.');
     return;
   }
   $('video').srcObject = akis; $('kamera').hidden = false; $('kamera-ac').hidden = true; yonergeGuncelle();
@@ -118,10 +121,10 @@ $('gonder').addEventListener('click', async () => {
     ciz();
     (c.durumlar || []).forEach((d, i) => { if (d !== 'Tamam') { $('adim' + i).classList.add('hata'); $('d' + i).textContent = d; fotolar[i] = null; } });
     if (!c.tamam && kameraVar) $('kamera-ac').hidden = false;
-    $('sonuc').innerHTML = `<div class="mesaj ${c.tamam ? 'tamam' : 'hata'}">${c.mesaj}</div>`;
+    mesajYaz(c.tamam ? 'tamam' : 'hata', c.mesaj);
     if (c.tamam) { kameraKapat(); $('kamera-ac').hidden = true; $('adimlar').style.display = 'none'; $('gonder').style.display = 'none'; fotolar.fill(null); }
   } catch (h) {
-    $('sonuc').innerHTML = '<div class="mesaj hata">Bağlantı hatası, tekrar deneyin.</div>'; ciz();
+    mesajYaz('hata', 'Bağlantı hatası, tekrar deneyin.'); ciz();
   }
   $('gonder').textContent = 'Gönder ve yüzümü tanıt';
   $('gonder').disabled = !(fotolar.every(Boolean) && $('riza').checked);

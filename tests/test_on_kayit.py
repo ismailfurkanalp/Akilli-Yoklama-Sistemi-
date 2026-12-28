@@ -73,18 +73,19 @@ class Web(unittest.TestCase):
         eid = db.etkinlik_ekle("Bahar Konseri", "2099-05-01", "20:00", "23:00", db_yolu=self.yol, tur="Konser",
                                kayit_acik=True)
         self.kid, self.qr = db.online_kayit(db.etkinlik_getir(eid, self.yol)["Kayit_Kodu"], "Ayşe", "Demir", self.yol)
+        self.adres = db.baglanti_kodu_getir(self.kid, self.yol)
 
     def tearDown(self):
         self.gecici.cleanup()
 
     def _gonder(self, fotolar, riza="1"):
-        sayfa = self.c.get(f"/yuz/{self.qr}").get_data(as_text=True)
+        sayfa = self.c.get(f"/yuz/{self.adres}").get_data(as_text=True)
         t = re.search(r'name="csrf" value="([^"]+)"', sayfa).group(1)
         veri = {"csrf": t, "riza": riza, "foto": [(__import__("io").BytesIO(f), f"f{i}.jpg") for i, f in enumerate(fotolar)]}
-        return self.c.post(f"/yuz/{self.qr}", data=veri, content_type="multipart/form-data")
+        return self.c.post(f"/yuz/{self.adres}", data=veri, content_type="multipart/form-data")
 
     def test_sayfa_ve_gecersiz_kod(self):
-        self.assertIn("Yüzünü tanıt", self.c.get(f"/yuz/{self.qr}").get_data(as_text=True))
+        self.assertIn("Yüzünü tanıt", self.c.get(f"/yuz/{self.adres}").get_data(as_text=True))
         self.assertEqual(self.c.get("/yuz/uydurma-kod").status_code, 404)
 
     def test_rizasiz_kaydedilmez(self):
@@ -98,10 +99,10 @@ class Web(unittest.TestCase):
         self.assertIsNotNone(db.yuz_vektoru_getir(self.kid, self.yol))
         k = next(k for k in db.kullanicilari_listele(self.yol) if k["Kullanici_ID"] == self.kid)
         self.assertIsNotNone(k["Izin_Tarihi"])
-        self.assertIn("zaten tanıtılmış", self.c.get(f"/yuz/{self.qr}").get_data(as_text=True))
-        sayfa = self.c.get(f"/yuz/{self.qr}").get_data(as_text=True)
+        self.assertIn("zaten tanıtılmış", self.c.get(f"/yuz/{self.adres}").get_data(as_text=True))
+        sayfa = self.c.get(f"/yuz/{self.adres}").get_data(as_text=True)
         t = re.search(r'name="csrf" value="([^"]+)"', sayfa).group(1)
-        self.c.post(f"/yuz/{self.qr}/sil", data={"csrf": t})
+        self.c.post(f"/yuz/{self.adres}/sil", data={"csrf": t})
         self.assertIsNone(db.yuz_vektoru_getir(self.kid, self.yol))
 
     def test_hatali_fotograflar_isaretlenir(self):

@@ -25,9 +25,9 @@
   <label class="alan">Ad<input type="text" name="ad" required maxlength="60" autocomplete="given-name" value="{{ request.form.ad }}"></label>
   <label class="alan">Soyad<input type="text" name="soyad" required maxlength="60" autocomplete="family-name" value="{{ request.form.soyad }}"></label>
   {% if bilet_turleri|length > 1 %}<label class="alan">Bilet türü<select name="bilet_turu">{% for t in bilet_turleri %}<option{% if t == request.form.bilet_turu %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>{% endif %}
+  <details><summary>Aydınlatma metni</summary><p>Kayıt sırasında yalnızca ad ve soyadınız alınır; e-posta, telefon gibi bilgiler istenmez. Size kişiye özel bir QR giriş kodu verilir. Yüz tanıma isteğe bağlıdır: seçerseniz yüzünüzden yalnızca 128 sayılık bir vektör çıkarılır, fotoğrafınız saklanmaz, vektör etkinlik bittikten sonra otomatik silinir ve rızanızı istediğiniz an geri çekebilirsiniz. Veriler düzenleyicinin bilgisayarında saklanır, üçüncü kişilerle paylaşılmaz.</p></details>
   <label class="onay"><input type="checkbox" name="aydinlatma" value="1" required> <span>Aydınlatma metnini okudum. Ad ve soyadım yalnızca bu etkinliğin katılım kaydı için kullanılacak.</span></label>
   <label class="onay"><input type="checkbox" name="yuz" value="1"> <span><b>İsteğe bağlı · hızlı geçiş:</b> Kayıttan sonra telefonumla 5 selfie çekip yüzümü tanıtmak istiyorum; kapıda sıra beklemeden yüzümle gireceğim.</span></label>
-  <details><summary>Aydınlatma metni</summary><p>Kayıt sırasında yalnızca ad ve soyadınız alınır; e-posta, telefon gibi bilgiler istenmez. Size kişiye özel bir QR giriş kodu verilir. Yüz tanıma isteğe bağlıdır: seçerseniz yüzünüzden yalnızca 128 sayılık bir vektör çıkarılır, fotoğrafınız saklanmaz, vektör etkinlik bittikten sonra otomatik silinir ve rızanızı istediğiniz an geri çekebilirsiniz. Veriler düzenleyicinin bilgisayarında saklanır, üçüncü kişilerle paylaşılmaz.</p></details>
   <button class="btn">Kaydı tamamla</button>
 </form>
 {% endif %}

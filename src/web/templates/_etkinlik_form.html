@@ -4,7 +4,7 @@
   <label class="alan">Tür<select name="tur">{% for t in turler %}<option{% if t == (e.Tur or 'Konferans') %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
   <label class="alan">Tarih<input type="date" name="tarih" required value="{{ e.Tarih or bugun_iso }}"></label>
   <label class="alan">Başlangıç<input type="time" name="baslangic" required value="{{ e.Baslangic or '13:30' }}"></label>
-  <label class="alan">Bitiş<input type="time" name="bitis" required value="{{ e.Bitis or '15:00' }}"></label>
+  <label class="alan" title="Bitiş başlangıçtan küçükse etkinlik ertesi gün biter (ör. 22:00–02:00)">Bitiş<input type="time" name="bitis" required value="{{ e.Bitis or '15:00' }}"></label>
   <label class="alan">Yer<input name="yer" value="{{ e.Yer or '' }}" placeholder="Konferans Salonu" style="width:150px"></label>
   <label class="alan">Kapasite<input type="number" name="kapasite" min="1" value="{{ e.Kapasite or '' }}" placeholder="sınırsız" style="width:100px"></label>
   <label class="alan" style="min-width:200px">Sanatçı / konuşmacı<input name="sanatci" value="{{ e.Sanatci or '' }}" placeholder="İsteğe bağlı" maxlength="80"></label>

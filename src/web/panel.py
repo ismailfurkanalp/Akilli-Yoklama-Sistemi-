@@ -181,8 +181,7 @@ def ana():
     yaklasan = [e for e in db.etkinlikleri_listele((bugun + timedelta(days=1)).isoformat(),
                                                    (bugun + timedelta(days=30)).isoformat(), dbp())][:6]
     siradaki = next(iter(db.vitrin_etkinlikleri(db_yolu=dbp())), None)
-    gelecek_kisi = sum(e["Kayitli"] for e in db.etkinlikleri_listele(bugun.isoformat(), None, dbp())
-                       if (e["Tarih"], e["Bitis"]) > (bugun.isoformat(), datetime.now().strftime("%H:%M")))
+    gelecek_kisi = sum(e["Kayitli"] for e in db.bitmemis_etkinlikler(db_yolu=dbp()))
     return render_template("ana.html", o=ozet, son=ozet["hareketler"][:12], aktif=aktif, aktif_ozet=aktif_ozet,
                            aktif_doluluk=aktif_doluluk, bugunku=ozet["etkinlikler"], yaklasan=yaklasan,
                            siradaki=siradaki, siradaki_kapi=kapi_kamera.kapi_saati(siradaki) if siradaki else None,
@@ -277,7 +276,10 @@ def hareketler():
             kid = int(f.get("kisi", ""))
             if not db.kullanici_getir(kid, dbp()):
                 raise ValueError("Kişi bulunamadı.")
-            db.hareket_ekle(kid, zaman, f.get("tip"), bekleme_kontrol=False, db_yolu=dbp(), yontem="Elle")
+            eid = int(f["etkinlik"]) if f.get("etkinlik") else db.OTOMATIK
+            if eid is not db.OTOMATIK and not db.etkinlik_getir(eid, dbp()):
+                raise ValueError("Etkinlik bulunamadı.")
+            db.hareket_ekle(kid, zaman, f.get("tip"), bekleme_kontrol=False, db_yolu=dbp(), yontem="Elle", etkinlik_id=eid)
             flash("Hareket elle eklendi.", "tamam")
         except (ValueError, TypeError) as e:
             flash(f"Eklenemedi: {e}", "hata")
@@ -292,7 +294,7 @@ def hareketler():
                                    kullanici_id=kisi, tip=tip, limit=1000, db_yolu=dbp())
     return render_template("hareketler.html", liste=liste, bas=bas, bit=bit, kisi=kisi, tip=tip,
                            kisiler=db.kullanicilari_listele(dbp()), tipler=config.TIPLER,
-                           bugun=bugun, simdi_saat=datetime.now().strftime("%H:%M"))
+                           etkinlikler=db.etkinlikleri_listele((bugun - timedelta(days=30)).isoformat(), None, dbp()), bugun=bugun, simdi_saat=datetime.now().strftime("%H:%M"))
 
 
 @panel.route("/hareketler/<int:log_id>/sil", methods=["POST"])
@@ -420,8 +422,7 @@ def katilimci_cikar(eid: int, kid: int):
 
 @panel.route("/kayit/<kod>", methods=["GET", "POST"])
 def online_kayit(kod: str):
-    bugun = date.today().isoformat()
-    seri = [e for e in db.etkinlik_serisi(kod, dbp()) if e["Tarih"] >= bugun]
+    seri = db.acik_seri(kod, dbp())
     if not db.etkinlik_serisi(kod, dbp()):
         abort(404)
     hata = None
@@ -444,10 +445,10 @@ def online_kayit(kod: str):
                 kid, qr = db.online_kayit(kod, f.get("ad", ""), f.get("soyad", ""), dbp(),
                                           bilet_turu=f.get("bilet_turu"))
                 kisi = db.kullanici_getir(kid, dbp())
-                seri = [e for e in db.etkinlik_serisi(kod, dbp()) if e["Tarih"] >= bugun]
+                seri = db.acik_seri(kod, dbp())
                 resim = base64.b64encode(qr_png(config.QR_ONEK + qr, 10)).decode()
                 return render_template("kayit_tamam.html", kisi=kisi, seri=seri, qr_resmi=resim,
-                                       yuz_istiyor=bool(f.get("yuz")), qr=qr)
+                                       yuz_istiyor=bool(f.get("yuz")), kod=db.baglanti_kodu_getir(kid, dbp()))
             except ValueError as e:
                 hata = str(e)
     zaten = bool(k and seri and any(x["Kullanici_ID"] == k["Kullanici_ID"] for x in db.katilimcilar(seri[0]["Etkinlik_ID"], dbp())))
@@ -457,13 +458,13 @@ def online_kayit(kod: str):
                            dolu=any(e["Kapasite"] and e["Kayitli"] >= e["Kapasite"] for e in seri))
 
 
-def _qr_sahibi(kod: str) -> dict:
-    return db.qr_ile_kullanici(config.QR_ONEK + kod, dbp()) or abort(404)
+def _sayfa_sahibi(kod: str) -> dict:
+    return db.baglanti_ile_kullanici(kod, dbp()) or abort(404)
 
 
 @panel.route("/yuz/<kod>")
 def yuz_tanit(kod: str):
-    kisi = _qr_sahibi(kod)
+    kisi = _sayfa_sahibi(kod)
     durum = next((k for k in db.kullanicilari_listele(dbp()) if k["Kullanici_ID"] == kisi["Kullanici_ID"]), kisi)
     return render_template("yuz_tanit.html", kisi=kisi, kayitli=bool(durum.get("Yuz_Kayitli")), kod=kod,
                            foto_sayisi=config.ON_KAYIT_FOTO_SAYISI)
@@ -472,7 +473,7 @@ def yuz_tanit(kod: str):
 @panel.route("/yuz/<kod>", methods=["POST"])
 def yuz_tanit_gonder(kod: str):
     from src import yuz_on_kayit
-    kisi = _qr_sahibi(kod)
+    kisi = _sayfa_sahibi(kod)
     if request.form.get("riza") != "1":
         return jsonify(tamam=False, mesaj="Devam etmek için açık rıza kutusunu işaretleyin."), 400
     fotograflar = [f.read() for f in request.files.getlist("foto")]
@@ -487,7 +488,7 @@ def yuz_tanit_gonder(kod: str):
 
 @panel.route("/yuz/<kod>/sil", methods=["POST"])
 def yuz_verimi_sil(kod: str):
-    kisi = _qr_sahibi(kod)
+    kisi = _sayfa_sahibi(kod)
     db.yuz_vektoru_sil(kisi["Kullanici_ID"], dbp())
     flash("Yüz veriniz silindi. Girişte QR kodunuzu kullanabilirsiniz.", "tamam")
     return redirect(url_for("panel.yuz_tanit", kod=kod))
@@ -608,11 +609,10 @@ def vitrin():
 def vitrin_detay(eid: int):
     e = db.etkinlik_getir(eid, dbp()) or abort(404)
     seri = db.etkinlik_serisi(e["Kayit_Kodu"], dbp()) if e["Kayit_Kodu"] else [e]
-    bugun = date.today().isoformat()
-    kalan_oturumlar = [o for o in seri if o["Tarih"] >= bugun]
+    an = datetime.now().strftime("%Y-%m-%d %H:%M")
+    kalan_oturumlar = [o for o in seri if o["Bitis_Ani"] > an]
     sonraki = kalan_oturumlar[0] if kalan_oturumlar else e
-    bitti = not kalan_oturumlar or (sonraki["Tarih"] == bugun and len(kalan_oturumlar) == 1
-                                    and sonraki["Bitis"] <= datetime.now().strftime("%H:%M"))
+    bitti = not kalan_oturumlar
     kapi = (datetime.strptime(sonraki["Baslangic"], "%H:%M") - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
     k = aktif_katilimci()
     zaten = bool(k and any(x["Kullanici_ID"] == k["Kullanici_ID"] for x in db.katilimcilar(sonraki["Etkinlik_ID"], dbp())))
@@ -624,32 +624,32 @@ def vitrin_detay(eid: int):
 
 @panel.route("/bilet/<kod>")
 def biletim(kod: str):
-    kisi = _qr_sahibi(kod)
+    kisi = _sayfa_sahibi(kod)
     if aktif_katilimci() and aktif_katilimci()["Kullanici_ID"] == kisi["Kullanici_ID"]:
         return redirect(url_for("panel.hesabim"))
-    return render_template("biletim.html", **bilet_sayfasi(kisi["Kullanici_ID"], kod))
+    return render_template("biletim.html", **bilet_sayfasi(kisi["Kullanici_ID"]))
 
 
 @panel.route("/bilet/<kod>/durum")
 def bilet_durumu(kod: str):
-    kid = _qr_sahibi(kod)["Kullanici_ID"]
-    bugun = date.today().isoformat()
-    girisler = {h["Etkinlik_ID"]: h["Saat"] for h in db.yoklamalari_listele(tarih=bugun, kullanici_id=kid, tip="Giriş", db_yolu=dbp())
+    kid = _sayfa_sahibi(kod)["Kullanici_ID"]
+    dun = (date.today() - timedelta(days=1)).isoformat()
+    girisler = {h["Etkinlik_ID"]: h["Saat"] for h in db.yoklamalari_listele(baslangic=dun, kullanici_id=kid, tip="Giriş", db_yolu=dbp())
                 if h["Etkinlik_ID"]}
     return jsonify(girisler=girisler)
 
 
-def bilet_sayfasi(kid: int, kod: str) -> dict:
+def bilet_sayfasi(kid: int) -> dict:
     durum = next(k for k in db.kullanicilari_listele(dbp()) if k["Kullanici_ID"] == kid)
     simdi = datetime.now()
     sinir = simdi.strftime("%Y-%m-%d %H:%M")
     yaklasan, gecmis = [], []
     for b in db.kisinin_biletleri(kid, dbp()):
-        (gecmis if f"{b['Tarih']} {b['Bitis']}" < sinir else yaklasan).append(b)
+        (gecmis if b["Bitis_Ani"] < sinir else yaklasan).append(b)
         b["kapi"] = (datetime.strptime(b["Baslangic"], "%H:%M") - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
-        b["simdi_acik"] = b["Tarih"] == simdi.strftime("%Y-%m-%d") and b["kapi"] <= simdi.strftime("%H:%M") < b["Bitis"]
-    resim = base64.b64encode(qr_png(config.QR_ONEK + kod, 10)).decode()
-    return {"kisi": durum, "kod": kod, "qr_resmi": resim, "yaklasan": yaklasan, "gecmis": gecmis[::-1],
+        b["simdi_acik"] = kapi_kamera.etkinlik_zamani(b, simdi) == "acik"
+    resim = base64.b64encode(qr_png(config.QR_ONEK + db.qr_kodu_getir(kid, db_yolu=dbp()), 10)).decode()
+    return {"kisi": durum, "kod": db.baglanti_kodu_getir(kid, dbp()), "qr_resmi": resim, "yaklasan": yaklasan, "gecmis": gecmis[::-1],
             "yuz_kayitli": bool(durum.get("Yuz_Kayitli")), "hesap_var": bool(durum.get("Hesap_Var"))}
 
 
@@ -742,7 +742,7 @@ def hesap_cikis():
 @katilimci_gerekli
 def hesabim():
     k = aktif_katilimci()
-    veri = bilet_sayfasi(k["Kullanici_ID"], db.qr_kodu_getir(k["Kullanici_ID"], db_yolu=dbp()))
+    veri = bilet_sayfasi(k["Kullanici_ID"])
     return render_template("hesabim.html", telefon=db.telefon_goster(k["Telefon"]), sekme=request.args.get("bolum", "biletler"),
                            **veri)
 
@@ -779,7 +779,7 @@ def hesap_islem(islem: str):
 
 @panel.route("/bilet/<kod>/hesap", methods=["POST"])
 def bilet_hesap(kod: str):
-    kisi = _qr_sahibi(kod)
+    kisi = _sayfa_sahibi(kod)
     f = request.form
     try:
         if f.get("sifre") != f.get("sifre2"):
@@ -801,8 +801,8 @@ def kapi():
     if not eid:
         bugun = date.today().isoformat()
         liste = [e | {"zaman": kapi_kamera.etkinlik_zamani(e), "kapi": kapi_kamera.kapi_saati(e)}
-                 for e in db.etkinlikleri_listele(bugun, None, dbp())]
-        liste = sorted((e for e in liste if e["zaman"] != "bitti"), key=lambda e: e["zaman"] != "acik")
+                 for e in db.bitmemis_etkinlikler(db_yolu=dbp())]
+        liste = sorted(liste, key=lambda e: e["zaman"] != "acik")
         return render_template("kapi_sec.html", liste=liste, bugun=bugun, alan=alan)
     e = db.etkinlik_getir(eid, dbp()) or abort(404)
     yon = request.args.get("yon", "giris")
@@ -960,8 +960,11 @@ def ayarlar():
                 silinen = db.suresi_dolan_yuzleri_sil(db_yolu=dbp())
                 flash("Gizlilik ayarı kaydedildi." + (f" Süresi dolan {len(silinen)} kişinin yüz verisi silindi." if silinen else ""), "tamam")
             elif islem == "api_anahtari":
-                db.ayar_kaydet("api_anahtari", secrets.token_urlsafe(32), dbp())
-                flash("Yeni API anahtarı oluşturuldu. Eski anahtar artık çalışmaz.", "tamam")
+                yeni = secrets.token_urlsafe(32)
+                db.ayar_kaydet("api_anahtari", yeni, dbp())
+                cevap = Response(render_template("ayarlar.html", ayar=db.ayarlar(dbp()), api_url=request.host_url + "api/v1", yeni_anahtar=yeni))
+                cevap.headers["Cache-Control"] = "no-store"
+                return cevap
             elif islem == "sifre":
                 if not db.yonetici_dogrula(session["kullanici_adi"], f.get("eski", ""), dbp()):
                     raise ValueError("Mevcut şifre hatalı.")

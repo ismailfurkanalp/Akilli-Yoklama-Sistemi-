@@ -107,12 +107,12 @@ def hareket_ekle():
         raise ValueError(f"tip şunlardan biri olmalı: {', '.join(config.TIPLER)}")
     zaman = datetime.strptime(veri["zaman"], "%Y-%m-%d %H:%M") if veri.get("zaman") else None
     alan = str(veri.get("alan") or "").strip() or None
-    if alan:
+    if tip != "Çıkış":
         etkinlik = db.aktif_etkinlik(zaman, dbp())
-        izinli, sebep = db.alan_yetkisi(kid, etkinlik, alan, dbp())
+        izinli, sebep = db.giris_yetkisi(kid, etkinlik, alan, dbp())
         if not izinli:
-            db.giris_reddi_ekle(kid, etkinlik["Etkinlik_ID"] if etkinlik else None, alan, sebep, zaman, dbp())
-            return _hata(f"{alan} alanına yetkisi yok: {sebep}", 403)
+            db.giris_reddi_ekle(kid, etkinlik["Etkinlik_ID"] if etkinlik else None, alan or config.GENEL_ALAN, sebep, zaman, dbp())
+            return _hata(f"Giriş yetkisi yok: {sebep}", 403)
     sonuc = db.hareket_ekle(kid, zaman, tip, db_yolu=dbp(), yontem=yontem, alan=alan)
     if sonuc is None:
         return _hata(f"Bu kişinin son {config.BEKLEME_SURESI_DK} dk içinde zaten kaydı var.", 409)

@@ -174,7 +174,7 @@ class VitrinWeb(Temel):
 
     def test_biletim(self):
         kid, qr = db.online_kayit(self.kod, "Ece", "K", self.yol, bilet_turu="VIP")
-        s = self.c.get(f"/bilet/{qr}").get_data(as_text=True)
+        s = self.c.get(f"/bilet/{db.baglanti_kodu_getir(kid, self.yol)}").get_data(as_text=True)
         for parca in ("Biletlerin", "Kış Konseri", "VIP", "data:image/png;base64", "Yüzünü tanıt"):
             self.assertIn(parca, s)
         self.assertEqual(self.c.get("/bilet/yanlis-kod").status_code, 404)

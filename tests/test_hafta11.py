@@ -237,8 +237,8 @@ class Web(Temel):
         self.assertEqual(r.status_code, 201)
 
     def test_yuz_sayfasinda_kamera_modu(self):
-        _, qr = db.online_kayit(self.kod, "Ece", "K", self.yol)
-        kod = qr.split(":", 1)[-1] if ":" in qr else qr
+        kid, _ = db.online_kayit(self.kod, "Ece", "K", self.yol)
+        kod = db.baglanti_kodu_getir(kid, self.yol)
         sayfa = self.c.get(f"/yuz/{kod}").get_data(as_text=True)
         for parca in ("getUserMedia", "Bilgisayar kamerasıyla çek", "kendiliğinden silinir", 'capture="user"'):
             self.assertIn(parca, sayfa)

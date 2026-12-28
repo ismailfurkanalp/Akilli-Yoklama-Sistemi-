@@ -64,7 +64,7 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (160 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (181 test) |
 
 ## Klasör yapısı
 

@@ -80,33 +80,20 @@ def yuzleri_degerlendir(durum: TanimaDurumu, yuzler: list, simdi: float | None =
 
 
 def gecis_dene(durum: TanimaDurumu, kid: int, ad: str, yontem: str = "Yüz"):
-    if durum.alan:
-        etkinlik = db.aktif_etkinlik()
-        izinli, sebep = db.alan_yetkisi(kid, etkinlik, durum.alan)
-        if not izinli:
-            db.giris_reddi_ekle(kid, etkinlik["Etkinlik_ID"] if etkinlik else None, durum.alan, sebep)
-            durum.mesaj(f"{ad}: {durum.alan} alanına yetkisi yok ({sebep})", ekran.KIRMIZI)
-            return "red", sebep
+    etkinlik = db.aktif_etkinlik()
+    izinli, sebep = (True, None) if durum.mod_tip == "Çıkış" else db.giris_yetkisi(kid, etkinlik, durum.alan)
+    if not izinli:
+        db.giris_reddi_ekle(kid, etkinlik["Etkinlik_ID"] if etkinlik else None, durum.alan or config.GENEL_ALAN, sebep)
+        durum.mesaj(f"{ad}: giremez ({sebep})", ekran.KIRMIZI)
+        return "red", sebep
     kayit = db.hareket_ekle(kid, tip=durum.mod_tip, yontem=yontem, alan=durum.alan)
     if kayit:
         tip = kayit[1]
         etiket = f"{tip} (QR): {ad}" if yontem == "QR" else f"{tip}: {ad}"
         durum.mesaj(etiket, ekran.YESIL if tip == "Giriş" else ekran.MAVI)
-        _kayit_kontrol(durum, ad, kayit)
         return "kayit", kayit
     durum.mesaj(f"{ad}: son {config.BEKLEME_SURESI_DK} dk içinde zaten kaydedilmiş", ekran.SARI)
     return "bekleme", None
-
-
-def _kayit_kontrol(durum: TanimaDurumu, ad: str, kayit) -> None:
-    if not kayit or kayit[1] != "Giriş":
-        return
-    try:
-        h = db.hareket_ayrintisi(kayit[0])
-    except Exception:
-        return
-    if h and h["kayitli"] is False:
-        durum.mesaj(f"{ad}: bu etkinliğe kayıtlı değil", ekran.SARI)
 
 
 def qr_degerlendir(durum: TanimaDurumu, icerik: str, simdi: float | None = None) -> bool:

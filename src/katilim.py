@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from src.mesai import saat_oku
 
 
@@ -8,11 +10,17 @@ def _dk(metin: str) -> int:
     return t.hour * 60 + t.minute
 
 
+def _etkinlik_dk(etkinlik: dict, h: dict) -> int:
+    if not (etkinlik.get("Tarih") and h.get("Tarih")):
+        return _dk(h["Saat"])
+    return (date.fromisoformat(h["Tarih"]) - date.fromisoformat(etkinlik["Tarih"])).days * 1440 + _dk(h["Saat"])
+
+
 def etkinlik_katilimi(etkinlik: dict, beklenenler: list[dict], hareketler: list[dict],
                       tolerans_dk: int = 0) -> dict:
     ilk_giris: dict[int, dict] = {}
     kisi_bilgisi: dict[int, dict] = {}
-    for h in sorted(hareketler, key=lambda h: (h["Saat"], h.get("Log_ID", 0))):
+    for h in sorted(hareketler, key=lambda h: (_etkinlik_dk(etkinlik, h), h.get("Log_ID", 0))):
         if h["Tip"] == "Giriş" and h["Kullanici_ID"] not in ilk_giris:
             ilk_giris[h["Kullanici_ID"]] = h
             kisi_bilgisi[h["Kullanici_ID"]] = h
@@ -22,7 +30,7 @@ def etkinlik_katilimi(etkinlik: dict, beklenenler: list[dict], hareketler: list[
         h = ilk_giris.get(k["Kullanici_ID"])
         gec = 0
         if h:
-            fark = _dk(h["Saat"]) - basla
+            fark = _etkinlik_dk(etkinlik, h) - basla
             gec = fark if fark > tolerans_dk else 0
         return {"Kullanici_ID": k["Kullanici_ID"], "Ad": k["Ad"], "Soyad": k["Soyad"], "Rol": k["Rol"],
                 "geldi": h is not None, "saat": h["Saat"] if h else None,
@@ -31,7 +39,8 @@ def etkinlik_katilimi(etkinlik: dict, beklenenler: list[dict], hareketler: list[
     satirlar = [satir(k, True) for k in beklenenler]
     beklenen_idler = {k["Kullanici_ID"] for k in beklenenler}
     satirlar += [satir(k, False) for kid, k in kisi_bilgisi.items() if kid not in beklenen_idler]
-    satirlar.sort(key=lambda s: (not s["geldi"], s["saat"] or "99:99", s["Soyad"], s["Ad"]))
+    sira = {kid: _etkinlik_dk(etkinlik, h) for kid, h in ilk_giris.items()}
+    satirlar.sort(key=lambda s: (not s["geldi"], sira.get(s["Kullanici_ID"], 0), s["Soyad"], s["Ad"]))
     gelen_beklenen = sum(1 for s in satirlar if s["geldi"] and s["beklenen"])
     return {
         "satirlar": satirlar,
@@ -79,20 +88,26 @@ def devamsizlik(etkinlikler: list[dict], kisiler: list[dict], hareketler: list[d
     return sonuc
 
 
-def giris_yogunlugu(etkinlik: dict, hareketler: list[dict], simdi=None, dilim_dk: int = 5,
+def giris_yogunlugu(etkinlik: dict, hareketler: list[dict], simdi=None, dilim_dk: int | None = None,
                     erken_dk: int = 15) -> dict:
-    from datetime import datetime
-    bas = max(0, _dk(etkinlik["Baslangic"]) - erken_dk)
+    basla = _dk(etkinlik["Baslangic"])
+    bas = max(0, basla - erken_dk)
     son = _dk(etkinlik["Bitis"])
-    if simdi is not None and simdi.strftime("%Y-%m-%d") == etkinlik["Tarih"]:
-        son = min(son, simdi.hour * 60 + simdi.minute)
+    if son <= basla:
+        son += 1440
+    if simdi is not None:
+        an = _etkinlik_dk(etkinlik, {"Tarih": simdi.strftime("%Y-%m-%d"), "Saat": simdi.strftime("%H:%M")})
+        if bas <= an < son or (0 <= an < bas):
+            son = an
+    if dilim_dk is None:
+        dilim_dk = next((d for d in (5, 10, 15, 30) if (son - bas) / d <= 48), 60)
     bas -= bas % dilim_dk
-    dilimler = [{"dk": d, "saat": f"{d // 60:02d}:{d % 60:02d}", "yuz": 0, "qr": 0, "diger": 0}
+    dilimler = [{"dk": d, "saat": f"{d // 60 % 24:02d}:{d % 60:02d}", "yuz": 0, "qr": 0, "diger": 0}
                 for d in range(bas, max(son, bas) + 1, dilim_dk)]
     for h in hareketler:
         if h["Tip"] != "Giriş":
             continue
-        i = (_dk(h["Saat"]) - bas) // dilim_dk
+        i = (_etkinlik_dk(etkinlik, h) - bas) // dilim_dk
         if 0 <= i < len(dilimler):
             anahtar = {"Yüz": "yuz", "QR": "qr"}.get(h.get("Yontem"), "diger")
             dilimler[i][anahtar] += 1

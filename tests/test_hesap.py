@@ -192,7 +192,8 @@ class HesapWeb(Temel):
         self.assertIn("Y Konseri", self.c.get("/hesap").get_data(as_text=True))
 
     def test_bilet_sayfasindan_hesap_olustur(self):
-        kid, qr = db.online_kayit(self.kod, "Ece", "K", self.yol)
+        kid, _ = db.online_kayit(self.kod, "Ece", "K", self.yol)
+        qr = db.baglanti_kodu_getir(kid, self.yol)
         self.assertIn("Hesabımı oluştur", self.c.get(f"/bilet/{qr}").get_data(as_text=True))
         r = self.c.post(f"/bilet/{qr}/hesap", data={"csrf": self._csrf(f"/bilet/{qr}"), "telefon": "05551112233",
                                                      "sifre": "12345678", "sifre2": "12345678"})

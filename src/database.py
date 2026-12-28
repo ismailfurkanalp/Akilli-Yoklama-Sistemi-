@@ -36,7 +36,7 @@ def baglanti(db_yolu=None):
         conn.close()
 
 
-SEMA_SURUMU = 7
+SEMA_SURUMU = 8
 
 _EK_SUTUNLAR = [
     ("YOKLAMA", "Tip", "TEXT NOT NULL DEFAULT 'Giriş' CHECK (Tip IN ('Giriş', 'Çıkış'))"),
@@ -55,6 +55,7 @@ _EK_SUTUNLAR = [
     ("ETKINLIK", "Afis", "TEXT"),
     ("KULLANICI", "Telefon", "TEXT"),
     ("KULLANICI", "Sifre_Ozeti", "TEXT"),
+    ("QR_KODU", "Baglanti", "TEXT"),
 ]
 
 _YENIDEN_KURULACAK = [
@@ -108,6 +109,7 @@ def veritabanini_olustur(db_yolu=None) -> None:
                 conn.execute(f"ALTER TABLE {tablo} ADD COLUMN {sutun} {tanim}")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_yoklama_etkinlik ON YOKLAMA (Etkinlik_ID)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_etkinlik_kayit ON ETKINLIK (Kayit_Kodu)")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_qr_baglanti ON QR_KODU (Baglanti)")
         conn.executemany("INSERT OR IGNORE INTO AYAR (Anahtar, Deger) VALUES (?, ?)",
                          config.VARSAYILAN_AYARLAR.items())
     _tablolari_yeniden_kur(db_yolu, sema)
@@ -335,7 +337,7 @@ def yoklamalari_listele(tarih: str | None = None, kullanici_id: int | None = Non
                         db_yolu=None, baslangic: str | None = None, bitis: str | None = None,
                         tip: str | None = None, limit: int | None = None,
                         etkinlik_id: int | None = None) -> list[dict]:
-    sql = """SELECT Y.Log_ID, Y.Tarih, Y.Saat, Y.Tip, Y.Yontem, Y.Etkinlik_ID, E.Ad AS Etkinlik_Ad,
+    sql = """SELECT Y.Log_ID, Y.Tarih, Y.Saat, Y.Tip, Y.Yontem, Y.Alan, Y.Etkinlik_ID, E.Ad AS Etkinlik_Ad,
                     K.Kullanici_ID, K.Ad, K.Soyad, K.Rol
              FROM YOKLAMA Y JOIN KULLANICI K ON K.Kullanici_ID = Y.Kullanici_ID
                             LEFT JOIN ETKINLIK E ON E.Etkinlik_ID = Y.Etkinlik_ID"""
@@ -391,6 +393,14 @@ def _saat_dogrula(metin: str, ad: str) -> str:
         raise ValueError(f"{ad} 'SS:DD' biçiminde olmalı.") from None
 
 
+GECE_EN_COK_DK = 12 * 60
+
+
+def _sure_dk(baslangic: str, bitis: str) -> int:
+    dk = lambda s: int(s[:2]) * 60 + int(s[3:])
+    return (dk(bitis) - dk(baslangic)) % 1440
+
+
 def bilet_turlerini_ayikla(metin) -> list[str]:
     turler = []
     for t in str(metin or "").split(","):
@@ -413,8 +423,8 @@ def _etkinlik_alanlari(ad, tarih, baslangic, bitis, yer, katilimci_rol, tur, kap
     except ValueError:
         raise ValueError("Tarih 'YYYY-AA-GG' biçiminde olmalı.") from None
     baslangic, bitis = _saat_dogrula(baslangic, "Başlangıç"), _saat_dogrula(bitis, "Bitiş")
-    if baslangic >= bitis:
-        raise ValueError("Bitiş saati başlangıçtan sonra olmalı.")
+    if baslangic >= bitis and not 0 < _sure_dk(baslangic, bitis) <= GECE_EN_COK_DK:
+        raise ValueError("Bitiş saati başlangıçtan sonra olmalı. Gece yarısını geçen etkinlik en çok 12 saat sürebilir.")
     katilimci_rol = katilimci_rol or None
     if katilimci_rol is not None:
         _rol_kontrol(katilimci_rol)
@@ -499,12 +509,9 @@ def etkinlik_afis_ayarla(etkinlik_id: int, dosya_adi: str | None, db_yolu=None) 
 def vitrin_etkinlikleri(simdi: datetime | None = None, gun: int | None = None, tur: str | None = None,
                         db_yolu=None) -> list[dict]:
     simdi = simdi or datetime.now()
-    bugun = simdi.strftime("%Y-%m-%d")
     bitis = (simdi + timedelta(days=gun)).strftime("%Y-%m-%d") if gun else None
     sonuc, gorulen = [], {}
-    for e in etkinlikleri_listele(bugun, None, db_yolu):
-        if e["Tarih"] == bugun and e["Bitis"] <= simdi.strftime("%H:%M"):
-            continue
+    for e in bitmemis_etkinlikler(simdi, db_yolu):
         anahtar = e["Kayit_Kodu"] or f"tek-{e['Etkinlik_ID']}"
         if anahtar in gorulen:
             gorulen[anahtar]["Oturum_Sayisi"] += 1
@@ -529,6 +536,12 @@ def kisinin_biletleri(kullanici_id: int, db_yolu=None) -> list[dict]:
                 WHERE KT.Kullanici_ID = ? ORDER BY E.Tarih, E.Baslangic""", (kullanici_id,)).fetchall()]
 
 
+def bitmemis_etkinlikler(simdi: datetime | None = None, db_yolu=None) -> list[dict]:
+    simdi = simdi or datetime.now()
+    dun = (simdi - timedelta(days=1)).strftime("%Y-%m-%d")
+    return [e for e in etkinlikleri_listele(dun, None, db_yolu) if e["Bitis_Ani"] > simdi.strftime(ZAMAN_BICIMI)]
+
+
 def etkinlik_getir(etkinlik_id: int, db_yolu=None) -> dict | None:
     with baglanti(db_yolu) as conn:
         satir = conn.execute(f"SELECT {_ETKINLIK_SAYILARI} FROM ETKINLIK E WHERE Etkinlik_ID = ?",
@@ -536,7 +549,8 @@ def etkinlik_getir(etkinlik_id: int, db_yolu=None) -> dict | None:
     return dict(satir) if satir else None
 
 
-_ETKINLIK_SAYILARI = """E.*,
+_BITIS_ANI = "(CASE WHEN E.Bitis <= E.Baslangic THEN date(E.Tarih, '+1 day') ELSE E.Tarih END || ' ' || E.Bitis)"
+_ETKINLIK_SAYILARI = f"""E.*, {_BITIS_ANI} AS Bitis_Ani,
     (SELECT COUNT(DISTINCT Y.Kullanici_ID) FROM YOKLAMA Y
       WHERE Y.Etkinlik_ID = E.Etkinlik_ID AND Y.Tip = 'Giriş') AS Katilan,
     (SELECT COUNT(*) FROM KATILIMCI K WHERE K.Etkinlik_ID = E.Etkinlik_ID) AS Kayitli"""
@@ -583,15 +597,14 @@ def etkinlik_sil(etkinlik_id: int, db_yolu=None) -> bool:
 
 def aktif_etkinlik(zaman: datetime | None = None, db_yolu=None) -> dict | None:
     zaman = zaman or datetime.now()
-    saat = zaman.strftime("%H:%M")
-    erken = (zaman + timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
-    if erken < saat:
-        erken = "23:59"
+    an = zaman.strftime(ZAMAN_BICIMI)
+    erken = (zaman + timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime(ZAMAN_BICIMI)
     with baglanti(db_yolu) as conn:
         satir = conn.execute(
-            f"""SELECT {_ETKINLIK_SAYILARI} FROM ETKINLIK E WHERE Tarih = ? AND Baslangic <= ? AND Bitis >= ?
-               ORDER BY (Baslangic <= ?) DESC, Baslangic DESC LIMIT 1""",
-            (zaman.strftime("%Y-%m-%d"), erken, saat, saat),
+            f"""SELECT {_ETKINLIK_SAYILARI} FROM ETKINLIK E
+               WHERE E.Tarih >= ? AND E.Tarih || ' ' || E.Baslangic <= ? AND {_BITIS_ANI} >= ?
+               ORDER BY (E.Tarih || ' ' || E.Baslangic <= ?) DESC, E.Tarih DESC, E.Baslangic DESC LIMIT 1""",
+            ((zaman - timedelta(days=1)).strftime("%Y-%m-%d"), erken, an, an),
         ).fetchone()
     return dict(satir) if satir else None
 
@@ -640,6 +653,13 @@ def katilimci_bilet_degistir(etkinlik_id: int, kullanici_id: int, bilet_turu: st
                             (bilet_turu, etkinlik_id, kullanici_id)).rowcount == 1
 
 
+def bilet_turu_getir(etkinlik_id: int, kullanici_id: int, db_yolu=None) -> str | None:
+    with baglanti(db_yolu) as conn:
+        satir = conn.execute("SELECT Bilet_Turu FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?",
+                             (etkinlik_id, kullanici_id)).fetchone()
+    return satir[0] if satir else None
+
+
 def katilimci_sil(etkinlik_id: int, kullanici_id: int, db_yolu=None) -> bool:
     with baglanti(db_yolu) as conn:
         return conn.execute("DELETE FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?",
@@ -655,14 +675,33 @@ def katilimcilar(etkinlik_id: int, db_yolu=None) -> list[dict]:
                WHERE KT.Etkinlik_ID = ? ORDER BY K.Soyad, K.Ad""", (etkinlik_id,)).fetchall()]
 
 
+def acik_seri(kayit_kodu: str, db_yolu=None) -> list[dict]:
+    an = datetime.now().strftime(ZAMAN_BICIMI)
+    return [e for e in etkinlik_serisi(kayit_kodu, db_yolu) if e["Bitis_Ani"] > an]
+
+
 def _kayda_acik_seri(kayit_kodu: str, db_yolu=None) -> list[dict]:
-    bugun = datetime.now().strftime("%Y-%m-%d")
-    seri = [e for e in etkinlik_serisi(kayit_kodu, db_yolu) if e["Tarih"] >= bugun]
+    seri = acik_seri(kayit_kodu, db_yolu)
     if not seri or not seri[0]["Kayit_Acik"]:
         raise ValueError("Bu etkinliğin online kaydı kapalı.")
-    if any(e["Kapasite"] and e["Kayitli"] >= e["Kapasite"] for e in seri):
-        raise ValueError("Üzgünüz, kontenjan doldu.")
     return seri
+
+
+def _bilet_kes(seri: list[dict], kullanici_id: int | None, yeni_kisi: tuple | None, bilet_turu: str, db_yolu) -> tuple[int, int]:
+    with baglanti(db_yolu) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if yeni_kisi:
+            kullanici_id = conn.execute("INSERT INTO KULLANICI (Ad, Soyad, Rol) VALUES (?, ?, 'Katılımcı')", yeni_kisi).lastrowid
+        alinmis = {r[0] for r in conn.execute("SELECT Etkinlik_ID FROM KATILIMCI WHERE Kullanici_ID = ?", (kullanici_id,))}
+        eksik = [e["Etkinlik_ID"] for e in seri if e["Etkinlik_ID"] not in alinmis]
+        for eid in eksik:
+            kapasite, kayitli = conn.execute("""SELECT Kapasite, (SELECT COUNT(*) FROM KATILIMCI WHERE Etkinlik_ID = E.Etkinlik_ID)
+                                                FROM ETKINLIK E WHERE Etkinlik_ID = ?""", (eid,)).fetchone() or (0, 0)
+            if kapasite is not None and kayitli >= kapasite:
+                raise ValueError("Üzgünüz, kontenjan doldu.")
+        conn.executemany("""INSERT INTO KATILIMCI (Etkinlik_ID, Kullanici_ID, Kayit_Zamani, Kaynak, Bilet_Turu)
+                            VALUES (?, ?, ?, 'Form', ?)""", [(eid, kullanici_id, _simdi_metin(), bilet_turu) for eid in eksik])
+        return kullanici_id, len(eksik)
 
 
 def online_kayit(kayit_kodu: str, ad: str, soyad: str, db_yolu=None, bilet_turu: str | None = None) -> tuple[int, str]:
@@ -671,16 +710,14 @@ def online_kayit(kayit_kodu: str, ad: str, soyad: str, db_yolu=None, bilet_turu:
     if not ad or not soyad or len(ad) > 60 or len(soyad) > 60:
         raise ValueError("Ad ve soyad girin.")
     bilet_turu = _bilet_turu_dogrula(seri[0]["Etkinlik_ID"], bilet_turu, db_yolu)
-    kid = kullanici_ekle(ad, soyad, "Katılımcı", db_yolu)
-    for e in seri:
-        katilimci_ekle(e["Etkinlik_ID"], kid, "Form", db_yolu, bilet_turu=bilet_turu)
+    kid, _ = _bilet_kes(seri, None, (ad, soyad), bilet_turu, db_yolu)
     return kid, qr_kodu_getir(kid, db_yolu=db_yolu)
 
 
 def hesapla_kayit(kayit_kodu: str, kullanici_id: int, bilet_turu: str | None = None, db_yolu=None) -> int:
     seri = _kayda_acik_seri(kayit_kodu, db_yolu)
     bilet_turu = _bilet_turu_dogrula(seri[0]["Etkinlik_ID"], bilet_turu, db_yolu)
-    eklenen = sum(katilimci_ekle(e["Etkinlik_ID"], kullanici_id, "Form", db_yolu, bilet_turu=bilet_turu) for e in seri)
+    _, eklenen = _bilet_kes(seri, kullanici_id, None, bilet_turu, db_yolu)
     if not eklenen:
         raise ValueError("Bu etkinliğe zaten kayıtlısın.")
     return eklenen
@@ -802,6 +839,18 @@ def son_log_id(db_yolu=None) -> int:
         return conn.execute("SELECT COALESCE(MAX(Log_ID), 0) FROM YOKLAMA").fetchone()[0]
 
 
+BILETSIZ = "Bu etkinliğe bileti yok"
+
+
+def giris_yetkisi(kullanici_id: int, etkinlik: dict | None, alan: str | None = None, db_yolu=None) -> tuple[bool, str | None]:
+    if etkinlik and liste_modu(etkinlik):
+        with baglanti(db_yolu) as conn:
+            if not conn.execute("SELECT 1 FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?",
+                                (etkinlik["Etkinlik_ID"], kullanici_id)).fetchone():
+                return False, BILETSIZ
+    return alan_yetkisi(kullanici_id, etkinlik, alan, db_yolu)
+
+
 def alan_yetkisi(kullanici_id: int, etkinlik: dict | None, alan: str | None, db_yolu=None) -> tuple[bool, str | None]:
     if not alan or alan == config.GENEL_ALAN:
         return True, None
@@ -851,11 +900,11 @@ def suresi_dolan_yuzleri_sil(simdi: datetime | None = None, saat: int | None = N
     sinir = (simdi - timedelta(hours=saat)).strftime(ZAMAN_BICIMI)
     with baglanti(db_yolu) as conn:
         idler = [r[0] for r in conn.execute(
-            """SELECT V.Kullanici_ID FROM YUZ_VEKTORU V
+            f"""SELECT V.Kullanici_ID FROM YUZ_VEKTORU V
                JOIN KATILIMCI KT ON KT.Kullanici_ID = V.Kullanici_ID
                JOIN ETKINLIK E ON E.Etkinlik_ID = KT.Etkinlik_ID
                GROUP BY V.Kullanici_ID
-               HAVING MAX(E.Tarih || ' ' || E.Bitis) < ? AND COALESCE(MAX(V.Izin_Tarihi), '') < ?""",
+               HAVING MAX({_BITIS_ANI}) < ? AND COALESCE(MAX(V.Izin_Tarihi), '') < ?""",
             (sinir, sinir)).fetchall()]
         if idler:
             conn.executemany("DELETE FROM YUZ_VEKTORU WHERE Kullanici_ID = ?", [(i,) for i in idler])
@@ -873,14 +922,28 @@ def qr_kodu_getir(kullanici_id: int, olustur: bool = True, db_yolu=None) -> str 
 
 
 def qr_kodu_yenile(kullanici_id: int, db_yolu=None) -> str:
-    import secrets
     kod = secrets.token_urlsafe(12)
     with baglanti(db_yolu) as conn:
-        conn.execute("""INSERT INTO QR_KODU (Kullanici_ID, Kod, Olusturma) VALUES (?, ?, ?)
-                        ON CONFLICT(Kullanici_ID) DO UPDATE SET Kod = excluded.Kod,
-                                                                Olusturma = excluded.Olusturma""",
-                     (kullanici_id, kod, _simdi_metin()))
+        conn.execute("""INSERT INTO QR_KODU (Kullanici_ID, Kod, Olusturma, Baglanti) VALUES (?, ?, ?, ?)
+                        ON CONFLICT(Kullanici_ID) DO UPDATE SET Kod = excluded.Kod, Olusturma = excluded.Olusturma,
+                                                                Baglanti = excluded.Baglanti""",
+                     (kullanici_id, kod, _simdi_metin(), secrets.token_urlsafe(18)))
     return kod
+
+
+def baglanti_kodu_getir(kullanici_id: int, db_yolu=None) -> str:
+    qr_kodu_getir(kullanici_id, db_yolu=db_yolu)
+    with baglanti(db_yolu) as conn:
+        conn.execute("UPDATE QR_KODU SET Baglanti = ? WHERE Kullanici_ID = ? AND Baglanti IS NULL",
+                     (secrets.token_urlsafe(18), kullanici_id))
+        return conn.execute("SELECT Baglanti FROM QR_KODU WHERE Kullanici_ID = ?", (kullanici_id,)).fetchone()[0]
+
+
+def baglanti_ile_kullanici(kod: str, db_yolu=None) -> dict | None:
+    with baglanti(db_yolu) as conn:
+        satir = conn.execute(f"""SELECT {_K} FROM QR_KODU Q JOIN KULLANICI K ON K.Kullanici_ID = Q.Kullanici_ID
+                                WHERE Q.Baglanti = ?""", (kod,)).fetchone()
+    return dict(satir) if satir else None
 
 
 def qr_ile_kullanici(icerik: str, db_yolu=None) -> dict | None:

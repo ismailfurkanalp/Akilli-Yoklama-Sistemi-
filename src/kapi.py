@@ -48,7 +48,7 @@ def kapi_saati(etkinlik: dict) -> str:
 
 def etkinlik_zamani(etkinlik: dict, simdi: datetime | None = None) -> str:
     an = (simdi or datetime.now()).strftime("%Y-%m-%d %H:%M")
-    if an > f"{etkinlik['Tarih']} {etkinlik['Bitis']}":
+    if an > etkinlik["Bitis_Ani"]:
         return "bitti"
     acilis = datetime.strptime(f"{etkinlik['Tarih']} {etkinlik['Baslangic']}", "%Y-%m-%d %H:%M") \
         - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)
@@ -57,7 +57,7 @@ def etkinlik_zamani(etkinlik: dict, simdi: datetime | None = None) -> str:
 
 def siradaki_bilet(kid: int, db_yolu=None) -> dict | None:
     simdi = datetime.now().strftime("%Y-%m-%d %H:%M")
-    return next((b for b in db.kisinin_biletleri(kid, db_yolu) if f"{b['Tarih']} {b['Bitis']}" > simdi), None)
+    return next((b for b in db.kisinin_biletleri(kid, db_yolu) if b["Bitis_Ani"] > simdi), None)
 
 
 def gecis(kisi: dict, yontem: str, yon: str = "giris", alan: str | None = None, db_yolu=None,
@@ -73,16 +73,13 @@ def gecis(kisi: dict, yontem: str, yon: str = "giris", alan: str | None = None, 
         return sonuc | {"durum": "kapali", "bilet": {"ad": b["Ad"], "tarih": b["Tarih"], "kapi": kapi_saati(b)} if b else None}
     eid = etkinlik["Etkinlik_ID"]
     sonuc["etkinlik"] = etkinlik["Ad"]
-    if db.liste_modu(etkinlik):
-        bilet = next((k for k in db.katilimcilar(eid, db_yolu) if k["Kullanici_ID"] == kid), None)
-        if not bilet:
-            db.giris_reddi_ekle(kid, eid, alan or config.GENEL_ALAN, "Bu etkinliğe bileti yok", db_yolu=db_yolu)
-            return sonuc | {"durum": "biletsiz"}
-        sonuc["bilet_turu"] = bilet["Bilet_Turu"]
-    izinli, sebep = db.alan_yetkisi(kid, etkinlik, alan, db_yolu)
+    izinli, sebep = db.giris_yetkisi(kid, etkinlik, alan, db_yolu)
     if not izinli:
-        db.giris_reddi_ekle(kid, eid, alan, sebep, db_yolu=db_yolu)
+        db.giris_reddi_ekle(kid, eid, alan or config.GENEL_ALAN, sebep, db_yolu=db_yolu)
+        if sebep == db.BILETSIZ:
+            return sonuc | {"durum": "biletsiz"}
         return sonuc | {"durum": "yetkisiz", "sebep": sebep, "alan": alan}
+    sonuc["bilet_turu"] = db.bilet_turu_getir(eid, kid, db_yolu)
     iceride = next((k for k in db.etkinlik_icerdekiler(eid, db_yolu) if k["Kullanici_ID"] == kid), None)
     if yon == "giris" and iceride and not alan:
         return sonuc | {"durum": "iceride", "saat": iceride["Saat"]}

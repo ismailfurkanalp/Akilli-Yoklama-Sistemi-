@@ -4,7 +4,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 
 .v-ust { background: var(--erik); color: #fff }
 .v-ust .v-kap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 20px }
-.v-marka { display: flex; align-items: center; gap: 10px; color: #fff; font-family: var(--baslik); font-weight: 900; font-size: 20px; letter-spacing: -.02em }
+.v-marka { display: flex; align-items: center; gap: 10px; color: #fff; font-family: var(--baslik); font-weight: 900; font-size: 20px; letter-spacing: -.01em }
 .v-marka:hover { text-decoration: none }
 .v-logo { width: 28px; height: 20px; border-radius: 5px; background: var(--pembe); position: relative }
 .v-logo::before, .v-logo::after { content: ""; position: absolute; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--erik) }
@@ -21,7 +21,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-sahne-govde { padding: 40px 40px 36px; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-width: 0 }
 .v-sahne-ust { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--amber) }
 .v-sahne-ust.koyu { color: var(--pembe-k) }
-.v-sahne h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(40px, 6vw, 76px); letter-spacing: -.045em; line-height: .95; margin: 0;
+.v-sahne h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(40px, 5.2vw, 70px); letter-spacing: -.028em; line-height: .95; margin: 0;
   overflow-wrap: anywhere }
 .v-sahne-bilgi { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; color: #BFC0C4; font-size: 16px }
 .v-sahne-bilgi b { color: #fff; font-weight: 700 }
@@ -32,7 +32,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-sahne-kocan::before, .v-sahne-kocan::after { content: ""; position: absolute; left: calc(var(--cent) / -2 - 1px); width: var(--cent); height: var(--cent);
   border-radius: 50%; background: var(--kagit) }
 .v-sahne-kocan::before { top: calc(var(--cent) / -2) } .v-sahne-kocan::after { bottom: calc(var(--cent) / -2) }
-.v-sahne-kocan b { font-family: var(--baslik); font-weight: 900; font-size: 84px; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+.v-sahne-kocan b { font-family: var(--baslik); font-weight: 900; font-size: 84px; line-height: .9; letter-spacing: -.025em; font-variant-numeric: tabular-nums }
 .v-sahne-kocan span { font-family: var(--baslik); font-weight: 800; font-size: 26px; color: var(--pembe) }
 .v-sahne-kocan small { color: #BFC0C4; font-size: 13px; margin-top: 8px }
 .v-btn { background: var(--pembe); color: #fff; border: 0; border-radius: 999px; padding: 15px 26px; font-size: 16px; font-weight: 700 }
@@ -42,17 +42,17 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 
 .bos { background: var(--erik-2); background-image: radial-gradient(circle at 20% 110%, rgba(255,200,0,.22), transparent 60%),
   radial-gradient(circle at 110% 0%, rgba(255,255,255,.08), transparent 50%); overflow: hidden; position: relative }
-.v-afis-yazi { position: absolute; left: -6px; bottom: -14px; font-family: var(--baslik); font-weight: 900; font-size: 92px; letter-spacing: -.06em;
+.v-afis-yazi { position: absolute; left: -6px; bottom: -14px; font-family: var(--baslik); font-weight: 900; font-size: 92px; letter-spacing: -.03em;
   line-height: .85; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,.35); white-space: nowrap }
 
 .v-hizli { display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start }
-.v-hizli h2, .v-liste h2, .v-oturumlar h2 { font-family: var(--baslik); font-weight: 900; font-size: 34px; letter-spacing: -.035em; margin: 0 0 10px; line-height: 1 }
+.v-hizli h2, .v-liste h2, .v-oturumlar h2 { font-family: var(--baslik); font-weight: 900; font-size: 34px; letter-spacing: -.018em; margin: 0 0 10px; line-height: 1 }
 .v-hizli-baslik p { color: var(--soluk); margin: 0; font-size: 15.5px; line-height: 1.55 }
 .v-adimlar { list-style: none; counter-reset: a; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
   border-top: 2px solid var(--murekkep) }
 .v-adimlar li { counter-increment: a; padding: 18px 22px 4px 0; display: flex; flex-direction: column; gap: 6px }
 .v-adimlar li + li { padding-left: 22px; border-left: 1px solid var(--cizgi) }
-.v-adimlar li::before { content: counter(a); font-family: var(--baslik); font-weight: 900; font-size: 44px; line-height: 1; color: var(--pembe); letter-spacing: -.04em }
+.v-adimlar li::before { content: counter(a); font-family: var(--baslik); font-weight: 900; font-size: 44px; line-height: 1; color: var(--pembe); letter-spacing: -.02em }
 .v-adimlar b { font-size: 17px } .v-adimlar span { color: var(--soluk); font-size: 14px; line-height: 1.5 }
 
 .v-filtre { display: flex; align-items: flex-end; gap: 14px 28px; flex-wrap: wrap; margin-bottom: 22px }
@@ -82,10 +82,10 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-delik::after { right: calc(-18px - var(--cent) / 2 - 1px); clip-path: inset(0 50% 0 0) }
 .v-kart-alt { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 18px 20px 20px }
 .v-tarih { display: flex; flex-direction: column; align-items: center; line-height: 1; padding-top: 2px }
-.v-tarih b { font-family: var(--baslik); font-weight: 900; font-size: 38px; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.v-tarih b { font-family: var(--baslik); font-weight: 900; font-size: 38px; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
 .v-tarih span { font-weight: 800; color: var(--pembe-k); font-size: 15px; margin-top: 4px } .v-tarih small { color: var(--soluk); font-size: 12px; margin-top: 4px }
 .v-bilgi { min-width: 0 }
-.v-bilgi h3 { font-family: var(--baslik); font-weight: 800; font-size: 21px; letter-spacing: -.025em; line-height: 1.1; margin: 0 0 6px }
+.v-bilgi h3 { font-family: var(--baslik); font-weight: 800; font-size: 21px; letter-spacing: -.013em; line-height: 1.1; margin: 0 0 6px }
 .v-bilgi p { margin: 0; color: var(--soluk); font-size: 14px }
 .v-seri { color: var(--mavi-k) !important; font-weight: 600; margin-top: 2px !important }
 .v-yer { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--soluk) }
@@ -95,7 +95,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-yer.dolu { color: var(--kirmizi-k); font-weight: 700 } .v-yer.dolu .v-cubuk div { background: var(--kirmizi) }
 
 .v-bos { background: var(--yuzey); border: 1px dashed var(--cizgi); border-radius: 22px; padding: 48px; text-align: center }
-.v-bos h3 { font-family: var(--baslik); font-size: 24px; margin: 0 0 6px; letter-spacing: -.02em } .v-bos p { margin: 0; color: var(--soluk) }
+.v-bos h3 { font-family: var(--baslik); font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em } .v-bos p { margin: 0; color: var(--soluk) }
 
 .v-geri { font-size: 14px; color: var(--soluk); margin-bottom: -32px }
 .v-detay { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start }
@@ -103,14 +103,14 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-detay-afis img { width: 100%; height: 100%; object-fit: cover; display: block }
 .v-detay-afis .v-afis-yazi { font-size: 140px }
 .v-detay-govde { display: flex; flex-direction: column; gap: 22px }
-.v-detay h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(40px, 5vw, 64px); letter-spacing: -.045em; line-height: .98; margin: -6px 0 0 }
+.v-detay h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(40px, 5vw, 64px); letter-spacing: -.022em; line-height: .98; margin: -6px 0 0 }
 .v-sanatci { font-size: 20px; font-weight: 600; margin: -8px 0 0; color: var(--erik-3) } .v-sanatci.kucuk { font-size: 15px; margin: 2px 0 0 }
 .v-olgular { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; margin: 0; border-top: 2px solid var(--murekkep) }
 .v-olgular div { padding: 12px 14px 0 0 } .v-olgular dt { font-size: 12.5px; color: var(--soluk) }
 .v-olgular dd { margin: 2px 0 0; font-weight: 700; font-size: 16px }
 .v-sayac { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--erik); color: #fff; border-radius: 20px; padding: 18px 8px }
 .v-sayac div { display: flex; flex-direction: column; align-items: center } .v-sayac div + div { border-left: 1px solid rgba(191,192,196,.2) }
-.v-sayac b { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums }
+.v-sayac b { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums }
 .v-sayac span { font-size: 12.5px; color: #BFC0C4; margin-top: 4px }
 .v-basladi { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 700; font-size: 18px; display: flex; gap: 10px; align-items: center; justify-content: center }
 .v-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 16px }
@@ -128,15 +128,16 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-oturumlar li span { color: var(--soluk); font-size: 13px } .v-oturumlar li.gecti { opacity: .45 } .v-oturumlar h2 { font-size: 24px }
 
 .v-cuzdan { max-width: 520px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 22px }
-.v-cuzdan-ust h1 { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.045em; margin: 0 0 6px; line-height: 1 }
+.v-cuzdan-ust h1 { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.022em; margin: 0 0 6px; line-height: 1 }
 .v-cuzdan-ust p { margin: 0; color: var(--soluk); font-size: 14px }
 .v-bilet { --cent: 26px; background: var(--erik); color: #fff; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column }
 .v-bilet.acik { box-shadow: 0 0 0 3px var(--amber) }
-.v-bilet-afis { position: relative; aspect-ratio: 16 / 7; background: var(--erik-2); overflow: hidden }
-.v-bilet-afis img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.v-bilet-afis { position: relative; aspect-ratio: 16 / 10; background: var(--erik-2); overflow: hidden }
+.v-bilet-afis img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block }
+.v-bilet-afis .zemin { object-fit: cover; filter: blur(22px) brightness(.55); transform: scale(1.15) }
 .v-bilet-turu { left: auto; right: 14px; background: var(--amber); color: var(--murekkep); font-weight: 800 }
 .v-bilet-bilgi { padding: 20px 22px 22px }
-.v-bilet-bilgi h2 { font-family: var(--baslik); font-weight: 900; font-size: 30px; letter-spacing: -.035em; line-height: 1; margin: 0 }
+.v-bilet-bilgi h2 { font-family: var(--baslik); font-weight: 900; font-size: 30px; letter-spacing: -.018em; line-height: 1; margin: 0 }
 .v-bilet .v-sanatci { color: var(--amber) }
 .v-bilet-bilgi dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 0 }
 .v-bilet-bilgi dl .tam { grid-column: 1 / -1 } .v-bilet-bilgi dt { font-size: 12px; color: #989BA1 } .v-bilet-bilgi dd { margin: 2px 0 0; font-weight: 700; font-size: 16px }
@@ -164,7 +165,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
   .v-sahne-kocan { flex-direction: row; gap: 10px; border-left: 0; border-top: 2px dashed rgba(191,192,196,.35); padding: 14px; justify-content: flex-start }
   .v-sahne-kocan::before, .v-sahne-kocan::after { display: none } .v-sahne-kocan b { font-size: 40px } .v-sahne-kocan small { margin: 0 }
   .v-sahne-govde { padding: 26px 24px }
-  .v-hizli, .v-detay { grid-template-columns: 1fr; gap: 24px } .v-detay-afis { position: static; aspect-ratio: 16 / 10 }
+  .v-hizli, .v-detay { grid-template-columns: 1fr; gap: 24px } .v-detay-afis { position: static }
   .v-adimlar { grid-template-columns: 1fr } .v-adimlar li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--cizgi) }
   .v-menu a:not(.v-panel) { display: none } .v-kap { padding: 0 18px } .v-geri { margin-bottom: -40px }
 }
@@ -179,14 +180,14 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-duzenleyici { color: var(--murekkep); font-weight: 600 }
 
 .v-giris { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 64px; align-items: center; min-height: 560px }
-.v-giris-sol h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(56px, 8vw, 112px); line-height: .9; letter-spacing: -.05em; margin: 0 0 36px; color: var(--erik) }
+.v-giris-sol h1 { font-family: var(--baslik); font-weight: 900; font-size: clamp(56px, 8vw, 112px); line-height: .9; letter-spacing: -.025em; margin: 0 0 36px; color: var(--erik) }
 .v-giris-sol h1 em, .v-hesap-ust h1 em { font-style: normal; color: var(--pembe) }
 .v-artilar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 2px solid var(--murekkep); max-width: 440px }
 .v-artilar li { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid var(--cizgi) }
 .v-artilar b { font-size: 16px } .v-artilar span { color: var(--soluk); font-size: 14px }
 .v-giris-bilet { --cent: 30px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 26px; box-shadow: 0 30px 60px -36px rgba(0,0,0,.35) }
 .v-giris-govde { padding: 30px 30px 26px; display: flex; flex-direction: column; gap: 16px }
-.v-giris-govde h2 { font-family: var(--baslik); font-weight: 900; font-size: 32px; letter-spacing: -.035em; margin: 0 }
+.v-giris-govde h2 { font-family: var(--baslik); font-weight: 900; font-size: 32px; letter-spacing: -.018em; margin: 0 }
 .v-giris-bilet .v-delik { margin: 0 22px }
 .v-giris-bilet .v-delik::before { left: calc(-22px - var(--cent) / 2 - 1px) } .v-giris-bilet .v-delik::after { right: calc(-22px - var(--cent) / 2 - 1px) }
 .v-giris-kocan { padding: 18px 30px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--soluk); font-size: 14.5px }
@@ -206,13 +207,13 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-aydinlatma p { margin: 8px 0 0 }
 
 .v-hesap-ust { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px }
-.v-hesap-ust h1 { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.045em; margin: 0 0 6px; line-height: 1 }
+.v-hesap-ust h1 { font-family: var(--baslik); font-weight: 900; font-size: 44px; letter-spacing: -.022em; margin: 0 0 6px; line-height: 1 }
 .v-hesap-ust p { margin: 0; color: var(--soluk); font-size: 14px }
 .v-cikis, .v-metin-btn { background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--soluk); cursor: pointer; padding: 6px 0 }
 .v-cikis:hover, .v-metin-btn:hover { color: var(--murekkep); text-decoration: underline }
 .v-metin-btn.tehlike { color: var(--kirmizi-k) }
 .v-hesap-sekme { align-self: flex-start }
-.v-kutu h2 { font-family: var(--baslik); font-weight: 800; font-size: 20px; letter-spacing: -.02em; margin: 0 }
+.v-kutu h2 { font-family: var(--baslik); font-weight: 800; font-size: 20px; letter-spacing: -.01em; margin: 0 }
 .v-rozet.gri { background: var(--gri-a); color: var(--soluk) } .v-rozet.yuz.koyu { background: var(--yesil-a); color: var(--yesil-k) }
 .v-tehlike-kutu summary { cursor: pointer; font-weight: 700; color: var(--kirmizi-k) }
 .v-tehlike-kutu[open] summary { margin-bottom: 12px }
@@ -252,7 +253,7 @@ main.v-kap { gap: 44px; padding-top: 24px }
 .v-sekmeler { background: var(--yuzey) }
 
 .v-ray-bas { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px }
-.v-ray-bas h2, .v-liste h2 { font-family: var(--baslik); font-weight: 900; font-size: 30px; letter-spacing: -.035em; line-height: 1; margin: 0 }
+.v-ray-bas h2, .v-liste h2 { font-family: var(--baslik); font-weight: 900; font-size: 30px; letter-spacing: -.018em; line-height: 1; margin: 0 }
 .v-ray-alt { color: var(--soluk); font-size: 14px }
 .v-tumu { font-size: 14px; font-weight: 700; color: var(--pembe-k); margin-left: auto }
 .v-ray-bas .v-ok { display: flex; gap: 8px; margin-left: 12px; align-self: center }
@@ -284,7 +285,7 @@ main.v-kap { gap: 44px; padding-top: 24px }
 .v-sira li { border-bottom: 1px solid var(--cizgi) }
 .v-sira a { display: grid; grid-template-columns: 62px 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 2px; color: var(--murekkep) }
 .v-sira a:hover { text-decoration: none; background: var(--gri-a) }
-.v-no { font-family: var(--baslik); font-weight: 900; font-size: 64px; line-height: .9; letter-spacing: -.06em; color: transparent;
+.v-no { font-family: var(--baslik); font-weight: 900; font-size: 64px; line-height: .9; letter-spacing: -.03em; color: transparent;
   -webkit-text-stroke: 1.5px var(--pembe); text-align: right; font-variant-numeric: tabular-nums }
 .v-mini { width: 56px; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: var(--erik-2); display: block }
 .v-mini img { width: 100%; height: 100%; object-fit: cover; display: block }
@@ -382,4 +383,4 @@ html[data-tema="acik"] .v-giris-bilet { box-shadow: 0 30px 60px -40px rgba(20, 2
 .v-qr-tam p { font-weight: 700; font-size: 18px; margin: 6px 0 18px }
 .v-gecti { background: #098F66; color: #FFFFFF; padding: 44px 26px } .v-gecti::backdrop { background: #098F66 }
 .v-gecti b { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 50%; background: #FFFFFF; color: #098F66; font-size: 54px }
-.v-gecti h2 { font: 900 38px/1.1 "Inter Display", Inter, sans-serif; letter-spacing: -.03em; margin: 0 } .v-gecti p { font-size: 17px; margin: 12px 0 26px }
+.v-gecti h2 { font: 900 38px/1.1 "Inter Display", Inter, sans-serif; letter-spacing: -.015em; margin: 0 } .v-gecti p { font-size: 17px; margin: 12px 0 26px }
