@@ -29,8 +29,9 @@
         {% if yer.oran is not none %}<div class="v-cubuk"><div style="width:{{ yer.oran }}%"></div></div>{% endif %}</div>
       {% if bilet_turleri|length > 1 %}<div class="v-bilet-turleri"><span>Bilet türleri</span>{% for b in bilet_turleri %}<i>{{ b }}</i>{% endfor %}</div>{% endif %}
       {% if bitti %}<p class="v-uyari">Bu etkinlik sona erdi.</p>
-      {% elif yer.dolu %}<p class="v-uyari">Kontenjan doldu, yeni kayıt alınmıyor.</p>
       {% elif zaten %}<a class="btn v-btn genis" href="{{ url_for('panel.hesabim') }}">✓ Biletin var, biletini gör</a>
+      {% elif dolu and kayit_acik %}{% include '_bekleme.html' %}
+      {% elif dolu %}<p class="v-uyari">Kontenjan doldu, yeni kayıt alınmıyor.</p>
       {% elif kayit_acik %}<a class="btn v-btn genis" href="{{ url_for('panel.online_kayit', kod=e.Kayit_Kodu) }}">Bilet al</a>
         <p class="v-alt-not">Ücretsiz. Kişisel QR biletin hemen gelir; istersen yüzünü tanıtıp kapıdan kameraya bakarak girersin.</p>
       {% else %}<p class="v-uyari">Online kayıt şu an kapalı. Bilgi için düzenleyiciye başvurun.</p>{% endif %}
@@ -44,7 +45,7 @@
   </div>
 </article>
 {% endblock %}
-{% block son %}{% if not bitti %}<script>
+{% block son %}{% include '_tek_gonder.html' %}{% if not bitti %}<script>
 (() => {
   const k = document.getElementById('sayac'), hedef = new Date(k.dataset.hedef).getTime();
   const yaz = (id, n) => { document.getElementById(id).textContent = String(n).padStart(2, '0'); };

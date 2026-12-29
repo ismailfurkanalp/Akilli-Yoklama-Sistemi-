@@ -3,8 +3,10 @@
 {% if not seri %}<div class="kart"><h2>Bu etkinlik sona erdi</h2><p class="soluk">Kayıt yapılabilecek bir oturum kalmadı.</p></div>
 {% else %}{% include '_seri_bilgi.html' %}
 {% if not acik %}<div class="kart"><h2>Online kayıt kapalı</h2><p class="soluk">Bilgi için etkinlik düzenleyicisine başvurun.</p></div>
-{% elif dolu %}<div class="kart"><h2>Kontenjan doldu</h2><p class="soluk">Üzgünüz, bu etkinlikte boş yer kalmadı.</p></div>
+{% elif dolu and not zaten %}{% for tur, m in get_flashed_messages(with_categories=true) %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
+<div class="kart" style="display:flex;flex-direction:column;gap:14px"><h2 style="margin:0">Kontenjan doldu</h2>{% include '_bekleme.html' %}</div>
 {% else %}
+{% for tur, m in get_flashed_messages(with_categories=true) %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
 {% if hata %}<div class="mesaj hata">{{ hata }}</div>{% endif %}
 {% if katilimci %}
 {% if zaten %}<div class="kart"><h2>Zaten kayıtlısın</h2><p class="soluk">Biletin hesabında hazır.</p><a class="btn" href="{{ url_for('panel.hesabim') }}">Biletlerime git</a></div>

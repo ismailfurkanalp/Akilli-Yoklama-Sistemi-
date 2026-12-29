@@ -366,7 +366,7 @@ def etkinlik(eid: int):
                            doluluk=etkinlik_dolulugu(e), liste=db.liste_modu(e), seri=seri,
                            baglanti=kayit_baglantisi(e["Kayit_Kodu"]) if e["Kayit_Kodu"] else None,
                            eklenebilir=eklenebilir, biletler=biletler, bilet_turleri=db.bilet_turleri(e),
-                           yogunluk=yogunluk, redler=db.giris_redleri(eid, db_yolu=dbp())[:8])
+                           bekleyenler=db.bekleme_listesi(e["Kayit_Kodu"], dbp()), yogunluk=yogunluk, redler=db.giris_redleri(eid, db_yolu=dbp())[:8])
 
 
 @panel.route("/etkinlikler/<int:eid>/kayit", methods=["POST"])
@@ -415,8 +415,12 @@ def katilimci_bilet(eid: int, kid: int):
 @panel.route("/etkinlikler/<int:eid>/katilimci/<int:kid>/sil", methods=["POST"])
 @giris_gerekli
 def katilimci_cikar(eid: int, kid: int):
+    e = db.etkinlik_getir(eid, dbp()) or abort(404)
+    once = db.bekleme_listesi(e["Kayit_Kodu"], dbp())
     db.katilimci_sil(eid, kid, dbp())
-    flash("Kişi katılımcı listesinden çıkarıldı.", "tamam")
+    kalan = {b["Kullanici_ID"] for b in db.bekleme_listesi(e["Kayit_Kodu"], dbp())}
+    yerlesen = ", ".join(f"{b['Ad']} {b['Soyad']}" for b in once if b["Kullanici_ID"] not in kalan)
+    flash("Kişi katılımcı listesinden çıkarıldı." + (f" Yeri bekleme listesinden {yerlesen} adlı kişiye verildi." if yerlesen else ""), "tamam")
     return redirect(url_for("panel.etkinlik", eid=eid))
 
 
@@ -476,7 +480,29 @@ def online_kayit(kod: str):
                            form_no=request.form.get("form_no") or secrets.token_urlsafe(16),
                            bilet_turleri=db.bilet_turleri(seri[0]) if seri else ["Normal"],
                            acik=bool(seri and seri[0]["Kayit_Acik"]),
-                           dolu=any(e["Kapasite"] and e["Kayitli"] >= e["Kapasite"] for e in seri))
+                           sira=db.bekleme_sirasi(kod, k["Kullanici_ID"], dbp()) if k else None, dolu=db.seri_dolu(seri))
+
+
+@panel.route("/kayit/<kod>/bekle", methods=["POST"])
+def beklemeye_gir(kod: str):
+    k = aktif_katilimci()
+    if not k:
+        return redirect(url_for("panel.giris", sonra=url_for("panel.online_kayit", kod=kod)))
+    try:
+        sira = db.beklemeye_ekle(kod, k["Kullanici_ID"], request.form.get("bilet_turu"), dbp())
+        flash(f"Bekleme listesindesin, sıran: {sira}. Yer açılırsa biletin burada kendiliğinden görünür.", "tamam")
+        return redirect(url_for("panel.hesabim"))
+    except ValueError as e:
+        flash(str(e), "hata")
+        return redirect(url_for("panel.online_kayit", kod=kod))
+
+
+@panel.route("/kayit/<kod>/bekleme-cik", methods=["POST"])
+def beklemeden_cik(kod: str):
+    k = aktif_katilimci()
+    if k and db.beklemeden_cik(kod, k["Kullanici_ID"], dbp()):
+        flash("Bekleme listesinden çıktın.", "tamam")
+    return redirect(url_for("panel.hesabim"))
 
 
 def _sayfa_sahibi(kod: str) -> dict:
@@ -637,7 +663,8 @@ def vitrin_detay(eid: int):
     kapi = (datetime.strptime(sonraki["Baslangic"], "%H:%M") - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
     k = aktif_katilimci()
     zaten = bool(k and any(x["Kullanici_ID"] == k["Kullanici_ID"] for x in db.katilimcilar(sonraki["Etkinlik_ID"], dbp())))
-    return render_template("vitrin_detay.html", e=sonraki, zaten=zaten, seri=seri, kalan_oturumlar=kalan_oturumlar, bitti=bitti,
+    return render_template("vitrin_detay.html", e=sonraki, zaten=zaten, katilimci=k, kod=sonraki["Kayit_Kodu"],
+                           dolu=db.seri_dolu(kalan_oturumlar), sira=db.bekleme_sirasi(sonraki["Kayit_Kodu"], k["Kullanici_ID"], dbp()) if k else None, seri=seri, kalan_oturumlar=kalan_oturumlar, bitti=bitti,
                            yer=yer_durumu(sonraki), bilet_turleri=db.bilet_turleri(sonraki), kapi=kapi,
                            kayit_acik=bool(sonraki["Kayit_Acik"] and sonraki["Kayit_Kodu"] and not bitti),
                            baslangic_iso=f"{sonraki['Tarih']}T{sonraki['Baslangic']}:00")
@@ -648,7 +675,21 @@ def biletim(kod: str):
     kisi = _sayfa_sahibi(kod)
     if aktif_katilimci() and aktif_katilimci()["Kullanici_ID"] == kisi["Kullanici_ID"]:
         return redirect(url_for("panel.hesabim"))
-    return render_template("biletim.html", **bilet_sayfasi(kisi["Kullanici_ID"]))
+    return render_template("biletim.html", yeni_yerler=db.yeni_yerlesenler(kisi["Kullanici_ID"], dbp()), **bilet_sayfasi(kisi["Kullanici_ID"]))
+
+
+@panel.route("/bilet/<kod>/iptal", methods=["POST"])
+def bilet_iptal(kod: str):
+    kid = _sayfa_sahibi(kod)["Kullanici_ID"]
+    try:
+        e = db.etkinlik_getir(request.form.get("etkinlik", 0, type=int), dbp())
+        if not e:
+            raise ValueError("Etkinlik bulunamadı.")
+        db.bilet_iptal(e["Etkinlik_ID"], kid, dbp())
+        flash(f"{e['Ad']} biletin iptal edildi. Haber verdiğin için teşekkürler.", "tamam")
+    except ValueError as hata:
+        flash(str(hata), "hata")
+    return redirect(url_for("panel.biletim", kod=kod))
 
 
 @panel.route("/bilet/<kod>/durum")
@@ -657,20 +698,29 @@ def bilet_durumu(kod: str):
     dun = (date.today() - timedelta(days=1)).isoformat()
     girisler = {h["Etkinlik_ID"]: h["Saat"] for h in db.yoklamalari_listele(baslangic=dun, kullanici_id=kid, tip="Giriş", db_yolu=dbp())
                 if h["Etkinlik_ID"]}
-    return jsonify(girisler=girisler)
+    return jsonify(girisler=girisler, surum=_bilet_surumu(kid))
+
+
+def _bilet_surumu(kid: int) -> str:
+    return "|".join([",".join(str(b["Etkinlik_ID"]) for b in db.kisinin_biletleri(kid, dbp())),
+                     ",".join(f"{b['Etkinlik_ID']}:{b['Sira']}" for b in db.kisinin_beklemeleri(kid, dbp()))])
 
 
 def bilet_sayfasi(kid: int) -> dict:
     durum = next(k for k in db.kullanicilari_listele(dbp()) if k["Kullanici_ID"] == kid)
     simdi = datetime.now()
     sinir = simdi.strftime("%Y-%m-%d %H:%M")
-    yaklasan, gecmis = [], []
+    yaklasan, gecmis, seriler = [], [], {}
     for b in db.kisinin_biletleri(kid, dbp()):
         (gecmis if b["Bitis_Ani"] < sinir else yaklasan).append(b)
         b["kapi"] = (datetime.strptime(b["Baslangic"], "%H:%M") - timedelta(minutes=config.ETKINLIK_ERKEN_GIRIS_DK)).strftime("%H:%M")
         b["simdi_acik"] = kapi_kamera.etkinlik_zamani(b, simdi) == "acik"
+        if f"{b['Tarih']} {b['Baslangic']}" > sinir and not b["Geldi"]:
+            ilk = seriler.setdefault(b["Kayit_Kodu"] or b["Etkinlik_ID"], b)
+            ilk["birakilacak"] = ilk.get("birakilacak", 0) + 1
     resim = base64.b64encode(qr_png(config.QR_ONEK + db.qr_kodu_getir(kid, db_yolu=dbp()), 10)).decode()
     return {"kisi": durum, "kod": db.baglanti_kodu_getir(kid, dbp()), "qr_resmi": resim, "yaklasan": yaklasan, "gecmis": gecmis[::-1],
+            "beklemeler": db.kisinin_beklemeleri(kid, dbp()), "surum": _bilet_surumu(kid),
             "yuz_kayitli": bool(durum.get("Yuz_Kayitli")), "hesap_var": bool(durum.get("Hesap_Var"))}
 
 
@@ -764,8 +814,9 @@ def hesap_cikis():
 def hesabim():
     k = aktif_katilimci()
     veri = bilet_sayfasi(k["Kullanici_ID"])
-    return render_template("hesabim.html", telefon=db.telefon_goster(k["Telefon"]), sekme=request.args.get("bolum", "biletler"),
-                           **veri)
+    sekme = request.args.get("bolum", "biletler")
+    yeni = [] if sekme in ("yuz", "ayarlar") else db.yeni_yerlesenler(k["Kullanici_ID"], dbp())
+    return render_template("hesabim.html", telefon=db.telefon_goster(k["Telefon"]), sekme=sekme, yeni_yerler=yeni, **veri)
 
 
 @panel.route("/hesap/<islem>", methods=["POST"])

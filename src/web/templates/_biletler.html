@@ -1,3 +1,6 @@
+  {% if yeni_yerler %}<div class="v-yer-acildi" role="status"><b>Yer açıldı!</b> {{ yeni_yerler|join(', ') }} biletin hazır. Gelemeyeceksen yerini bırak, sıradaki kişi gelsin.</div>{% endif %}
+  {% for w in beklemeler %}<div class="v-kutu v-bekleme"><div><b>{{ w.Ad }}</b><span>{{ (w.Tarih|takvim).kisa }}, {{ w.Baslangic }} · Bekleme listesinde sıran: <strong>{{ w.Sira }}</strong></span></div>
+    <form method="post" action="{{ url_for('panel.beklemeden_cik', kod=w.Kayit_Kodu) }}" onsubmit="return confirm('Bekleme listesinden çıkılsın mı? Sıranı kaybedersin.')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="v-metin-btn">Listeden çık</button></form></div>{% endfor %}
   {% for b in yaklasan %}{% set t = b.Tarih|takvim %}
   <article class="v-bilet{% if b.simdi_acik %} acik{% endif %}" data-etkinlik="{{ b.Etkinlik_ID }}"{% if b.Geldi %} data-geldi{% endif %}>
     <div class="v-bilet-afis{% if not b.Afis %} bos{% endif %}">{% if b.Afis %}<img class="zemin" src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="" aria-hidden="true"><img src="{{ url_for('panel.afis', ad=b.Afis) }}" alt="{{ b.Ad }} afişi">{% endif %}
@@ -13,6 +16,8 @@
       {% else %}<p class="v-alt-not">Aynı QR kodu bütün etkinliklerinde geçerli.</p>{% endif %}
       {% if yuz_kayitli %}<span class="v-rozet yuz">✓ Yüzle hızlı geçiş açık</span>
       {% else %}<a class="v-rozet" href="{{ url_for('panel.yuz_tanit', kod=kod) }}">Yüzünü tanıt, sırada bekleme</a>{% endif %}
+      {% if b.birakilacak %}<form method="post" action="{{ url_for('panel.bilet_iptal', kod=kod) }}" onsubmit="return confirm('Biletin iptal edilsin mi?{% if b.birakilacak > 1 %} Kalan {{ b.birakilacak }} oturumdaki yerin de boşalır.{% endif %} Yerin başkasına verilebilir, geri alamayabilirsin.')">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="etkinlik" value="{{ b.Etkinlik_ID }}"><button class="v-yer-birak">Katılamayacağım, yerimi bırak</button></form>{% endif %}
     </div>
   </article>
   {% else %}
@@ -31,10 +36,12 @@
     document.querySelector('[data-qr-kapat]').onclick = () => tam.close();
     document.querySelector('[data-gecti-kapat]').onclick = () => location.reload();
     const bekleyen = [...document.querySelectorAll('[data-etkinlik]:not([data-geldi])')];
-    if (!bekleyen.length) return;
+    const surum = {{ surum|tojson }};
+    if (!bekleyen.length && !{{ (beklemeler|length > 0)|tojson }}) return;
     async function sor() {
       if (!document.hidden) try {
         const c = await (await fetch('{{ url_for("panel.bilet_durumu", kod=kod) }}', {cache: 'no-store'})).json();
+        if (c.surum !== surum) { location.reload(); return; }
         const b = bekleyen.find(x => c.girisler[x.dataset.etkinlik]);
         if (b) {
           document.getElementById('gecti-ad').textContent = b.querySelector('h2').textContent + ', ' + c.girisler[b.dataset.etkinlik];

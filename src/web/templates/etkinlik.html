@@ -46,7 +46,7 @@
     <select name="kisi" style="flex:1">{% for p in eklenebilir %}<option value="{{ p.Kullanici_ID }}">{{ p.Ad }} {{ p.Soyad }} #{{ p.Kullanici_ID }} ({{ p.Rol }})</option>{% endfor %}</select>
     {% if bilet_turleri|length > 1 %}<select name="bilet_turu">{% for t in bilet_turleri %}<option>{{ t }}</option>{% endfor %}</select>{% endif %}
     <button class="btn ikinci"{% if not eklenebilir %} disabled{% endif %}>Listeye ekle</button></form></div>
-<div class="kart yazdirma"><h2>Online kayıt <small>{{ e.Kayitli }} kayıtlı{% if e.Kapasite %} / {{ e.Kapasite }}{% endif %}</small></h2>
+<div class="kart yazdirma"><h2>Online kayıt <small>{{ e.Kayitli }} kayıtlı{% if e.Kapasite %} / {{ e.Kapasite }}{% endif %}{% if bekleyenler %}, {{ bekleyenler|length }} bekliyor{% endif %}</small></h2>
   {% if baglanti %}
   {% if e.Kayit_Acik %}
     <p style="margin:0 0 10px">Katılımcılar bu QR'ı okutup telefonlarından kaydolur; kendi giriş QR'larını anında alırlar.</p>
@@ -64,6 +64,10 @@
   {% if seri|length > 1 %}<p class="not">Bu kayıt {{ seri|length }} oturumun tamamı için geçerli: {% for o in seri %}{% if o.Etkinlik_ID == e.Etkinlik_ID %}<b>{{ o.Tarih|tarih }}</b>{% else %}<a href="{{ url_for('panel.etkinlik', eid=o.Etkinlik_ID) }}">{{ o.Tarih|tarih }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 </div>
 </div>
+{% if bekleyenler %}<div class="kart yazdirma" id="bekleme"><h2>Bekleme listesi <small>{{ bekleyenler|length }} kişi</small></h2>
+  <p class="soluk" style="margin:0 0 8px">Biri yerini bırakınca, sen birini listeden çıkarınca ya da kapasiteyi artırınca bilet ilk sıradakine otomatik verilir.{% if not e.Kayit_Acik %} <b>Online kayıt kapalı olduğu için sıra şu an ilerlemiyor.</b>{% endif %}</p>
+  <table><tr><th>Sıra</th><th>Ad Soyad</th>{% if bilet_turleri|length > 1 %}<th>Bilet</th>{% endif %}<th>Sıraya girdiği an</th></tr>
+  {% for b in bekleyenler %}<tr><td class="say">{{ loop.index }}</td><td>{{ a.kisi(b) }}</td>{% if bilet_turleri|length > 1 %}<td>{{ b.Bilet_Turu }}</td>{% endif %}<td class="say soluk">{{ b.Zaman|tarihsaat }}</td></tr>{% endfor %}</table></div>{% endif %}
 <div class="kart yazdirma afis-kart"><h2>Afiş <small>vitrinde ve kapı ekranında görünür</small></h2>
   <div class="afis-satir">
     {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="{{ e.Ad }} afişi">{% else %}<div class="afis-bos">Afiş yok</div>{% endif %}

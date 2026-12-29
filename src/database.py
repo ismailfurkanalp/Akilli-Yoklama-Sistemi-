@@ -36,7 +36,7 @@ def baglanti(db_yolu=None):
         conn.close()
 
 
-SEMA_SURUMU = 9
+SEMA_SURUMU = 10
 
 _EK_SUTUNLAR = [
     ("YOKLAMA", "Tip", "TEXT NOT NULL DEFAULT 'Giriş' CHECK (Tip IN ('Giriş', 'Çıkış'))"),
@@ -183,7 +183,12 @@ def kullanici_guncelle(kullanici_id: int, ad=None, soyad=None, rol=None, db_yolu
 
 def kullanici_sil(kullanici_id: int, db_yolu=None) -> bool:
     with baglanti(db_yolu) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        kodlar = [r[0] for r in conn.execute("""SELECT DISTINCT E.Kayit_Kodu FROM KATILIMCI KT JOIN ETKINLIK E
+                  ON E.Etkinlik_ID = KT.Etkinlik_ID WHERE KT.Kullanici_ID = ?""", (kullanici_id,))]
         cur = conn.execute("DELETE FROM KULLANICI WHERE Kullanici_ID = ?", (kullanici_id,))
+        for kod in kodlar:
+            _sira_ilerlet(conn, kod)
         return cur.rowcount == 1
 
 
@@ -487,6 +492,7 @@ def etkinlik_guncelle(etkinlik_id: int, ad: str, tarih: str, baslangic: str, bit
                          (",".join(bilet_turlerini_ayikla(bilet_turleri_metni)), etkinlik_id))
         conn.execute("UPDATE ETKINLIK SET Sanatci = ?, Aciklama = ? WHERE Etkinlik_ID = ?",
                      (*_vitrin_metinleri(sanatci, aciklama), etkinlik_id))
+        _sira_ilerlet(conn, _kayit_kodu(conn, etkinlik_id))
         return cur.rowcount == 1
 
 
@@ -588,11 +594,16 @@ def etkinlik_kayit_ayarla(etkinlik_id: int, acik: bool, db_yolu=None) -> None:
                          (secrets.token_urlsafe(8), etkinlik_id))
         conn.execute("""UPDATE ETKINLIK SET Kayit_Acik = ? WHERE Kayit_Kodu =
                         (SELECT Kayit_Kodu FROM ETKINLIK WHERE Etkinlik_ID = ?)""", (int(acik), etkinlik_id))
+        _sira_ilerlet(conn, _kayit_kodu(conn, etkinlik_id))
 
 
 def etkinlik_sil(etkinlik_id: int, db_yolu=None) -> bool:
     with baglanti(db_yolu) as conn:
-        return conn.execute("DELETE FROM ETKINLIK WHERE Etkinlik_ID = ?", (etkinlik_id,)).rowcount == 1
+        kod = _kayit_kodu(conn, etkinlik_id)
+        silindi = conn.execute("DELETE FROM ETKINLIK WHERE Etkinlik_ID = ?", (etkinlik_id,)).rowcount == 1
+        conn.execute("DELETE FROM BEKLEME WHERE Kayit_Kodu NOT IN (SELECT Kayit_Kodu FROM ETKINLIK WHERE Kayit_Kodu IS NOT NULL)")
+        _sira_ilerlet(conn, kod)
+        return silindi
 
 
 def aktif_etkinlik(zaman: datetime | None = None, db_yolu=None) -> dict | None:
@@ -639,6 +650,7 @@ def katilimci_ekle(etkinlik_id: int, kullanici_id: int, kaynak: str = "Panel", d
         try:
             conn.execute("""INSERT INTO KATILIMCI (Etkinlik_ID, Kullanici_ID, Kayit_Zamani, Kaynak, Bilet_Turu)
                             VALUES (?, ?, ?, ?, ?)""", (etkinlik_id, kullanici_id, _simdi_metin(), kaynak, bilet_turu))
+            _sira_ilerlet(conn, _kayit_kodu(conn, etkinlik_id))
             return True
         except sqlite3.IntegrityError as e:
             if "UNIQUE" in str(e) or "PRIMARY KEY" in str(e):
@@ -662,8 +674,11 @@ def bilet_turu_getir(etkinlik_id: int, kullanici_id: int, db_yolu=None) -> str |
 
 def katilimci_sil(etkinlik_id: int, kullanici_id: int, db_yolu=None) -> bool:
     with baglanti(db_yolu) as conn:
-        return conn.execute("DELETE FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?",
-                            (etkinlik_id, kullanici_id)).rowcount == 1
+        conn.execute("BEGIN IMMEDIATE")
+        silindi = conn.execute("DELETE FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?",
+                               (etkinlik_id, kullanici_id)).rowcount == 1
+        _sira_ilerlet(conn, _kayit_kodu(conn, etkinlik_id))
+        return silindi
 
 
 def katilimcilar(etkinlik_id: int, db_yolu=None) -> list[dict]:
@@ -710,6 +725,7 @@ def _bilet_kes(seri: list[dict], kullanici_id: int | None, yeni_kisi: tuple | No
                 raise ValueError("Üzgünüz, kontenjan doldu.")
         conn.executemany("""INSERT INTO KATILIMCI (Etkinlik_ID, Kullanici_ID, Kayit_Zamani, Kaynak, Bilet_Turu)
                             VALUES (?, ?, ?, 'Form', ?)""", [(eid, kullanici_id, _simdi_metin(), bilet_turu) for eid in eksik])
+        conn.execute("DELETE FROM BEKLEME WHERE Kayit_Kodu = ? AND Kullanici_ID = ?", (seri[0]["Kayit_Kodu"], kullanici_id))
         return kullanici_id, len(eksik)
 
 
@@ -745,6 +761,114 @@ def hesapla_kayit(kayit_kodu: str, kullanici_id: int, bilet_turu: str | None = N
     if not eklenen:
         raise ValueError("Bu etkinliğe zaten kayıtlısın.")
     return eklenen
+
+
+def _kayit_kodu(conn, etkinlik_id: int) -> str | None:
+    satir = conn.execute("SELECT Kayit_Kodu FROM ETKINLIK WHERE Etkinlik_ID = ?", (etkinlik_id,)).fetchone()
+    return satir[0] if satir else None
+
+
+def _sira_ilerlet(conn, kayit_kodu: str | None) -> int:
+    if not kayit_kodu:
+        return 0
+    seri = conn.execute(f"""SELECT Etkinlik_ID, Kapasite, Bilet_Turleri FROM ETKINLIK E
+                            WHERE Kayit_Kodu = ? AND Kayit_Acik = 1 AND {_BITIS_ANI} > ?""", (kayit_kodu, _simdi_metin())).fetchall()
+    if not seri:
+        return 0
+    verilen, dolu = 0, False
+    for b in conn.execute("SELECT * FROM BEKLEME WHERE Kayit_Kodu = ? AND Yerlesme IS NULL ORDER BY Bekleme_ID", (kayit_kodu,)).fetchall():
+        kid = b["Kullanici_ID"]
+        alinmis = {r[0] for r in conn.execute("SELECT Etkinlik_ID FROM KATILIMCI WHERE Kullanici_ID = ?", (kid,))}
+        eksik = [e for e in seri if e["Etkinlik_ID"] not in alinmis]
+        if not eksik:
+            conn.execute("DELETE FROM BEKLEME WHERE Bekleme_ID = ?", (b["Bekleme_ID"],))
+            continue
+        dolu = dolu or any(e["Kapasite"] is not None and e["Kapasite"] <= conn.execute(
+            "SELECT COUNT(*) FROM KATILIMCI WHERE Etkinlik_ID = ?", (e["Etkinlik_ID"],)).fetchone()[0] for e in eksik)
+        if dolu:
+            continue
+        for e in eksik:
+            turler = bilet_turleri(dict(e))
+            conn.execute("""INSERT INTO KATILIMCI (Etkinlik_ID, Kullanici_ID, Kayit_Zamani, Kaynak, Bilet_Turu)
+                            VALUES (?, ?, ?, 'Form', ?)""",
+                         (e["Etkinlik_ID"], kid, _simdi_metin(), b["Bilet_Turu"] if b["Bilet_Turu"] in turler else turler[0]))
+        conn.execute("UPDATE BEKLEME SET Yerlesme = ?, Goruldu = 0 WHERE Bekleme_ID = ?", (_simdi_metin(), b["Bekleme_ID"]))
+        verilen += 1
+    return verilen
+
+
+def bilet_iptal(etkinlik_id: int, kullanici_id: int, db_yolu=None) -> int:
+    with baglanti(db_yolu) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        kod = _kayit_kodu(conn, etkinlik_id)
+        birakilan = [r[0] for r in conn.execute(
+            """SELECT E.Etkinlik_ID FROM KATILIMCI KT JOIN ETKINLIK E ON E.Etkinlik_ID = KT.Etkinlik_ID
+               WHERE KT.Kullanici_ID = ? AND (E.Etkinlik_ID = ? OR E.Kayit_Kodu = ?) AND E.Tarih || ' ' || E.Baslangic > ?
+                     AND NOT EXISTS (SELECT 1 FROM YOKLAMA Y WHERE Y.Etkinlik_ID = E.Etkinlik_ID
+                                     AND Y.Kullanici_ID = KT.Kullanici_ID AND Y.Tip = 'Giriş')""",
+            (kullanici_id, etkinlik_id, kod, _simdi_metin()))]
+        if etkinlik_id not in birakilan:
+            raise ValueError("Bu bilet iptal edilemez: etkinlik başladı, giriş yaptın ya da biletin yok.")
+        conn.executemany("DELETE FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?", [(e, kullanici_id) for e in birakilan])
+        conn.execute("DELETE FROM BEKLEME WHERE Kayit_Kodu = ? AND Kullanici_ID = ?", (kod, kullanici_id))
+        _sira_ilerlet(conn, kod)
+        return len(birakilan)
+
+
+def seri_dolu(seri: list[dict]) -> bool:
+    return any(e["Kapasite"] is not None and e["Kayitli"] >= e["Kapasite"] for e in seri)
+
+
+def beklemeye_ekle(kayit_kodu: str, kullanici_id: int, bilet_turu: str | None = None, db_yolu=None) -> int:
+    seri = _kayda_acik_seri(kayit_kodu, db_yolu)
+    bilet_turu = _bilet_turu_dogrula(seri[0]["Etkinlik_ID"], bilet_turu, db_yolu)
+    with baglanti(db_yolu) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        eksik = [e["Etkinlik_ID"] for e in seri if not conn.execute(
+            "SELECT 1 FROM KATILIMCI WHERE Etkinlik_ID = ? AND Kullanici_ID = ?", (e["Etkinlik_ID"], kullanici_id)).fetchone()]
+        if not eksik:
+            raise ValueError("Bu etkinliğe zaten kayıtlısın.")
+        if not any(conn.execute("""SELECT Kapasite IS NOT NULL AND Kapasite <= (SELECT COUNT(*) FROM KATILIMCI
+                   WHERE Etkinlik_ID = E.Etkinlik_ID) FROM ETKINLIK E WHERE Etkinlik_ID = ?""", (e,)).fetchone()[0] for e in eksik):
+            raise ValueError("Yer açıldı, beklemene gerek yok. Biletini şimdi alabilirsin.")
+        conn.execute("DELETE FROM BEKLEME WHERE Kayit_Kodu = ? AND Kullanici_ID = ? AND Yerlesme IS NOT NULL", (kayit_kodu, kullanici_id))
+        conn.execute("INSERT OR IGNORE INTO BEKLEME (Kayit_Kodu, Kullanici_ID, Bilet_Turu, Zaman) VALUES (?, ?, ?, ?)",
+                     (kayit_kodu, kullanici_id, bilet_turu, _simdi_metin()))
+    return bekleme_sirasi(kayit_kodu, kullanici_id, db_yolu)
+
+
+def beklemeden_cik(kayit_kodu: str, kullanici_id: int, db_yolu=None) -> bool:
+    with baglanti(db_yolu) as conn:
+        return conn.execute("DELETE FROM BEKLEME WHERE Kayit_Kodu = ? AND Kullanici_ID = ? AND Yerlesme IS NULL",
+                            (kayit_kodu, kullanici_id)).rowcount == 1
+
+
+def bekleme_listesi(kayit_kodu: str | None, db_yolu=None) -> list[dict]:
+    with baglanti(db_yolu) as conn:
+        return [dict(s) for s in conn.execute("""SELECT B.Kullanici_ID, K.Ad, K.Soyad, B.Bilet_Turu, B.Zaman FROM BEKLEME B
+                    JOIN KULLANICI K ON K.Kullanici_ID = B.Kullanici_ID
+                    WHERE B.Kayit_Kodu = ? AND B.Yerlesme IS NULL ORDER BY B.Bekleme_ID""", (kayit_kodu,))]
+
+
+def bekleme_sirasi(kayit_kodu: str | None, kullanici_id: int, db_yolu=None) -> int | None:
+    return next((i for i, b in enumerate(bekleme_listesi(kayit_kodu, db_yolu), 1) if b["Kullanici_ID"] == kullanici_id), None)
+
+
+def kisinin_beklemeleri(kullanici_id: int, db_yolu=None) -> list[dict]:
+    with baglanti(db_yolu) as conn:
+        kodlar = [r[0] for r in conn.execute("SELECT Kayit_Kodu FROM BEKLEME WHERE Kullanici_ID = ? AND Yerlesme IS NULL", (kullanici_id,))]
+    seriler = [(k, acik_seri(k, db_yolu)) for k in kodlar]
+    return [s[0] | {"Sira": bekleme_sirasi(k, kullanici_id, db_yolu)} for k, s in seriler if s]
+
+
+def yeni_yerlesenler(kullanici_id: int, db_yolu=None) -> list[str]:
+    with baglanti(db_yolu) as conn:
+        adlar = [r[0] for r in conn.execute("""SELECT DISTINCT E.Ad FROM BEKLEME B JOIN ETKINLIK E ON E.Kayit_Kodu = B.Kayit_Kodu
+                 WHERE B.Kullanici_ID = ? AND B.Yerlesme IS NOT NULL AND B.Goruldu = 0
+                       AND EXISTS (SELECT 1 FROM KATILIMCI KT WHERE KT.Etkinlik_ID = E.Etkinlik_ID
+                                   AND KT.Kullanici_ID = B.Kullanici_ID)""", (kullanici_id,))]
+        conn.execute("UPDATE BEKLEME SET Goruldu = 1 WHERE Kullanici_ID = ? AND Yerlesme IS NOT NULL", (kullanici_id,))
+        return adlar
 
 
 def telefon_normallestir(metin: str) -> str:

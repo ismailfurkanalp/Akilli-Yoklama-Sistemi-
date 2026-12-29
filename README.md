@@ -25,6 +25,7 @@ yönetim paneline yönlenir.
 - Giriş yapınca bilet alınabilecek etkinlikleri görür; arar, türe ve tarihe göre süzer
 - Telefon numarası ve şifreyle hesap açar, biletlerini tek yerde görür
 - 5 kareyle yüzünü tanıtır ya da QR koduyla girer; yüz verisini istediği an siler
+- Gelemeyecekse biletini iptal eder; kontenjan doluysa bekleme listesine girer, yer açılınca bileti otomatik verilir
 
 **Düzenleyici**
 - Etkinlik, kontenjan, bilet türü (Normal, VIP...) ve afiş yönetimi
@@ -64,7 +65,7 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (189 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (203 test) |
 
 ## Klasör yapısı
 

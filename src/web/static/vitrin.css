@@ -151,6 +151,11 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
 .v-bilet-qr .v-alt-not { color: #BFC0C4 }
 .v-rozet { display: inline-flex; padding: 9px 16px; border-radius: 999px; background: var(--pembe); color: #fff; font-weight: 700; font-size: 14px }
 .v-rozet:hover { text-decoration: none; background: var(--pembe-k) } .v-rozet.yuz { background: rgba(9,143,102,.22); color: #3CCB98 }
+.v-yer-birak { background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; color: #BFC0C4; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 10px; min-height: 44px }
+.v-yer-birak:hover { color: #fff }
+.v-yer-acildi { background: var(--amber); color: #141414; border-radius: 18px; padding: 16px 20px; line-height: 1.5 } .v-yer-acildi b { font-weight: 800 }
+.v-bekleme { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px } .v-bekleme div { display: flex; flex-direction: column; gap: 2px }
+.v-bekleme span { color: var(--soluk); font-size: 14px } .v-bekleme strong { color: var(--murekkep) } .v-bekleme .v-metin-btn { white-space: nowrap; min-height: 44px }
 .v-gecmis { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 18px; padding: 14px 18px }
 .v-gecmis summary { cursor: pointer; font-weight: 700 }
 .v-gecmis ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
@@ -166,7 +171,7 @@ main.v-kap { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direct
   .v-sahne-kocan { flex-direction: row; gap: 10px; border-left: 0; border-top: 2px dashed rgba(191,192,196,.35); padding: 14px; justify-content: flex-start }
   .v-sahne-kocan::before, .v-sahne-kocan::after { display: none } .v-sahne-kocan b { font-size: 40px } .v-sahne-kocan small { margin: 0 }
   .v-sahne-govde { padding: 26px 24px }
-  .v-hizli, .v-detay { grid-template-columns: 1fr; gap: 24px } .v-detay-afis { position: static }
+  .v-hizli, .v-detay { grid-template-columns: 1fr; gap: 24px } .v-detay-afis { position: relative; top: 0 }
   .v-adimlar { grid-template-columns: 1fr } .v-adimlar li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--cizgi) }
   .v-menu a:not(.v-panel) { display: none } .v-kap { padding: 0 18px } .v-geri { margin-bottom: -40px }
 }
