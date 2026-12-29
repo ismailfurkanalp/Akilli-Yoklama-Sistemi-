@@ -39,6 +39,13 @@
       <label class="alan">Yeni şifre (en az 8)<input type="password" name="yeni" minlength="8" required autocomplete="new-password"></label>
       <label class="alan">Yeni şifre tekrar<input type="password" name="yeni2" minlength="8" required autocomplete="new-password"></label>
       <div><button class="btn">Değiştir</button></div></form></div>
+  <div class="kart" id="kurtarma"><h2>Kurtarma kodu <small>şifreni unutursan</small></h2>
+    {% if yeni_kod %}<div class="mesaj tamam">Kurtarma kodun: <b class="kod-goster">{{ yeni_kod }}</b><br>Şimdi kâğıda yaz ve güvenli bir yerde sakla; bir daha gösterilmez. Bir kez kullanılır.</div>
+    {% elif kurtarma_var %}<p class="soluk">Kurtarma kodun hazır. Yenisini oluşturursan eskisi çalışmaz.</p>
+    {% else %}<p class="soluk"><b>Henüz kurtarma kodun yok.</b> Oluşturup sakla: şifreni unutursan giriş sayfasındaki Şifremi unuttum bölümünde bu kodla yeni şifre belirlersin.</p>{% endif %}
+    <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="kurtarma">
+      <label class="alan">Onay için şifren<input type="password" name="sifre" required autocomplete="current-password"></label>
+      <div><button class="btn{% if kurtarma_var %} ikinci{% endif %}">{{ 'Kodu yenile' if kurtarma_var else 'Kurtarma kodu oluştur' }}</button></div></form></div>
   <div class="kart"><h2>Yönetici ekle</h2>
     <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="yonetici">
       <label class="alan">Kullanıcı adı<input name="kullanici_adi" required autocomplete="off"></label>

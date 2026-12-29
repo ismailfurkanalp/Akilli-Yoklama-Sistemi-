@@ -205,6 +205,7 @@ details > summary::before { content: "+ " ; color: var(--pembe-k) } details[open
 
 code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px }
 pre { background: #141414; color: #FFDD64; padding: 14px; border-radius: 12px; overflow: auto }
+.kod-goster { font-family: Consolas, monospace; font-size: 20px; letter-spacing: .06em; white-space: nowrap; user-select: all }
 .anahtar { display: flex; gap: 8px } .anahtar input { flex: 1; font-family: Consolas, monospace }
 .ayar-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 18px; align-items: start }
 .not { font-size: 13px; color: var(--soluk); margin: 10px 0 0 }

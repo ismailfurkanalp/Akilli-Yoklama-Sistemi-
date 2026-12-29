@@ -36,7 +36,7 @@ def baglanti(db_yolu=None):
         conn.close()
 
 
-SEMA_SURUMU = 10
+SEMA_SURUMU = 11
 
 _EK_SUTUNLAR = [
     ("YOKLAMA", "Tip", "TEXT NOT NULL DEFAULT 'Giriş' CHECK (Tip IN ('Giriş', 'Çıkış'))"),
@@ -187,6 +187,7 @@ def kullanici_sil(kullanici_id: int, db_yolu=None) -> bool:
         kodlar = [r[0] for r in conn.execute("""SELECT DISTINCT E.Kayit_Kodu FROM KATILIMCI KT JOIN ETKINLIK E
                   ON E.Etkinlik_ID = KT.Etkinlik_ID WHERE KT.Kullanici_ID = ?""", (kullanici_id,))]
         cur = conn.execute("DELETE FROM KULLANICI WHERE Kullanici_ID = ?", (kullanici_id,))
+        conn.execute("DELETE FROM SIFRE_KODU WHERE Tur = 'katilimci' AND Sahip_ID = ?", (kullanici_id,))
         for kod in kodlar:
             _sira_ilerlet(conn, kod)
         return cur.rowcount == 1
@@ -1177,6 +1178,61 @@ def yonetici_sifre_degistir(yonetici_id: int, yeni_sifre: str, db_yolu=None) -> 
     with baglanti(db_yolu) as conn:
         conn.execute("UPDATE YONETICI SET Sifre_Ozeti = ? WHERE Yonetici_ID = ?",
                      (generate_password_hash(yeni_sifre), yonetici_id))
+
+
+KOD_HARFLERI = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+KATILIMCI_KOD_DK = 30
+
+
+def _kod_uret(uzunluk: int) -> str:
+    return "".join(secrets.choice(KOD_HARFLERI) for _ in range(uzunluk))
+
+
+def sifre_kodu_olustur(tur: str, sahip_id: int, db_yolu=None) -> str:
+    from werkzeug.security import generate_password_hash
+    yonetici = tur == "yonetici"
+    kod = _kod_uret(16 if yonetici else 8)
+    bitis = None if yonetici else (datetime.now() + timedelta(minutes=KATILIMCI_KOD_DK)).strftime(ZAMAN_BICIMI)
+    with baglanti(db_yolu) as conn:
+        if not yonetici and not conn.execute("SELECT 1 FROM KULLANICI WHERE Kullanici_ID = ? AND Sifre_Ozeti IS NOT NULL",
+                                             (sahip_id,)).fetchone():
+            raise ValueError("Bu kişinin hesabı yok.")
+        conn.execute("INSERT OR REPLACE INTO SIFRE_KODU (Tur, Sahip_ID, Kod_Ozeti, Bitis) VALUES (?, ?, ?, ?)",
+                     (tur, sahip_id, generate_password_hash(kod), bitis))
+    return "-".join(kod[i:i + 4] for i in range(0, len(kod), 4))
+
+
+def sifre_kodu_var_mi(tur: str, sahip_id: int, db_yolu=None) -> bool:
+    with baglanti(db_yolu) as conn:
+        return conn.execute("SELECT 1 FROM SIFRE_KODU WHERE Tur = ? AND Sahip_ID = ?", (tur, sahip_id)).fetchone() is not None
+
+
+def kodla_sifre_yenile(kimlik: str, kod: str, yeni: str, db_yolu=None) -> str | None:
+    from werkzeug.security import check_password_hash
+    ozet = _sifre_ozeti(yeni)
+    kod = "".join(c for c in (kod or "").upper() if c.isalnum())
+    try:
+        telefon = telefon_normallestir(kimlik)
+    except ValueError:
+        telefon = None
+    with baglanti(db_yolu) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        y = conn.execute("SELECT Yonetici_ID FROM YONETICI WHERE Kullanici_Adi = ?", ((kimlik or "").strip(),)).fetchone()
+        k = None if y or not telefon else conn.execute(
+            "SELECT Kullanici_ID FROM KULLANICI WHERE Telefon = ? AND Sifre_Ozeti IS NOT NULL", (telefon,)).fetchone()
+        if not (y or k):
+            return None
+        tur, sahip = ("yonetici", y[0]) if y else ("katilimci", k[0])
+        kayit = conn.execute("""SELECT Kod_Ozeti FROM SIFRE_KODU WHERE Tur = ? AND Sahip_ID = ?
+                                AND (Bitis IS NULL OR Bitis > ?)""", (tur, sahip, _simdi_metin())).fetchone()
+        if not kayit or not check_password_hash(kayit[0], kod):
+            return None
+        conn.execute("DELETE FROM SIFRE_KODU WHERE Tur = ? AND Sahip_ID = ?", (tur, sahip))
+        if y:
+            conn.execute("UPDATE YONETICI SET Sifre_Ozeti = ? WHERE Yonetici_ID = ?", (ozet, sahip))
+        else:
+            conn.execute("UPDATE KULLANICI SET Sifre_Ozeti = ? WHERE Kullanici_ID = ?", (ozet, sahip))
+        return tur
 
 
 if __name__ == "__main__":

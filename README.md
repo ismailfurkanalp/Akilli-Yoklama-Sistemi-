@@ -32,6 +32,7 @@ yönetim paneline yönlenir.
 - Canlı yoklama listesi, giriş yoğunluğu grafiği, katılım raporu; yazdırma ve PDF çıktısı
 - Bilet türüne göre alan yetkisi: VIP alanına yalnızca VIP bileti olan girer
 - Gelecek kişi sayısı, giriş yapanlar ve salondaki kişi sayısı
+- Unutulan şifre siteden yenilenir: yönetici kurtarma koduyla, katılımcı görevlinin verdiği 30 dakikalık kodla
 - Kapı ekranı: etkinlik seçilir, bilgisayarın kamerasını tarayıcıda açar, yüzü ya da telefondaki QR kodunu tanır, "Giriş yapabilirsiniz" der
 
 **Kapıdaki kamera**
@@ -65,8 +66,8 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `otomatik_baslat.bat` | Siteyi Windows açılınca kendiliğinden başlatır; `otomatik_baslat_kaldir.bat` geri alır |
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
-| `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (204 test) |
+| `sifre_sifirla.bat` | Kurtarma kodu da yoksa yönetici şifresini bu bilgisayardan yeniler |
+| `testler.bat` | Otomatik testleri çalıştırır (212 test) |
 
 ## Klasör yapısı
 

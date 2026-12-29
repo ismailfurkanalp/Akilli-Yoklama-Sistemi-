@@ -215,5 +215,10 @@ class HesapWeb(Temel):
         self.c.post("/hesap/cikis", data={"csrf": self._csrf("/hesap")})
         self.c.post("/giris", data={"kullanici_adi": "admin", "sifre": "gizli1234", "csrf": self._csrf("/giris")})
         self.assertIn("0532 123 45 67", self.c.get(f"/kisiler/{kid}/duzenle").get_data(as_text=True))
-        self.c.post(f"/kisiler/{kid}/hesap-sifre", data={"csrf": self._csrf(f"/kisiler/{kid}/duzenle"), "yeni": "gorevli123"})
-        self.assertTrue(db.hesap_dogrula("05321234567", "gorevli123", self.yol))
+        s = self.c.post(f"/kisiler/{kid}/sifre-kodu", data={"csrf": self._csrf(f"/kisiler/{kid}/duzenle")})
+        kod = re.search(r'kod-goster">([A-Z0-9-]+)<', s.get_data(as_text=True)).group(1)
+        self.assertEqual(s.headers["Cache-Control"], "no-store")
+        self.assertNotIn(kod, self.c.get(f"/kisiler/{kid}/duzenle").get_data(as_text=True))
+        self.c.post("/sifremi-unuttum", data={"csrf": self._csrf("/sifremi-unuttum"), "kimlik": "0532 123 45 67",
+                                              "kod": kod.lower(), "yeni": "kendi-sifresi", "yeni2": "kendi-sifresi"})
+        self.assertTrue(db.hesap_dogrula("05321234567", "kendi-sifresi", self.yol))
