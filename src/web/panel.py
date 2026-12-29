@@ -85,14 +85,17 @@ def _yerel_ip() -> str | None:
         return None
 
 
-def kayit_baglantisi(kod: str) -> dict:
-    yol = url_for("panel.online_kayit", kod=kod)
+def ag_adresi(yol: str) -> dict:
     host = request.host
     yerel = host.split(":")[0] in ("127.0.0.1", "localhost")
     port = host.split(":")[1] if ":" in host else "80"
     ag_ip = _yerel_ip() if yerel else None
     return {"url": (f"http://{ag_ip}:{port}{yol}" if ag_ip else request.host_url.rstrip("/") + yol),
             "yerel_url": request.host_url.rstrip("/") + yol, "ag_gerekli": yerel}
+
+
+def kayit_baglantisi(kod: str) -> dict:
+    return ag_adresi(url_for("panel.online_kayit", kod=kod))
 
 
 def gunun_ozeti(gun: date | None = None) -> dict:
@@ -171,17 +174,73 @@ def sifremi_unuttum():
             _kilit_kontrol(anahtar)
             if f.get("yeni") != f.get("yeni2"):
                 raise ValueError("Yeni şifreler aynı değil.")
-            tur = db.kodla_sifre_yenile(f.get("kimlik", ""), f.get("kod", ""), f.get("yeni", ""), dbp())
-            if not tur:
+            sonuc = db.kodla_sifre_yenile(f.get("kimlik", ""), f.get("kod", ""), f.get("yeni", ""), dbp())
+            if not sonuc:
                 _hatali_giris(anahtar)
                 raise ValueError("Bilgiler ya da kod hatalı. Kod bir kez kullanılır; süresi dolmuş da olabilir.")
             _giris_hatalari.pop(anahtar, None)
+            if sonuc[0] == "katilimci":
+                return _sifre_yenilendi(sonuc[1])
             session.clear()
-            flash("Şifren değişti. Yeni şifrenle giriş yap." + (" Sonra Ayarlar'dan yeni bir kurtarma kodu al." if tur == "yonetici" else ""), "tamam")
+            flash("Şifren değişti. Yeni şifrenle giriş yap, sonra Ayarlar'dan yeni bir kurtarma kodu al.", "tamam")
             return redirect(url_for("panel.giris"))
         except ValueError as e:
             hata = str(e)
-    return render_template("sifremi_unuttum.html", hata=hata, kimlik=f.get("kimlik", ""))
+    adim = "kod" if request.method == "POST" else request.args.get("adim", "")
+    return render_template("sifremi_unuttum.html", hata=hata, kimlik=f.get("kimlik", ""), adim=adim, talep_no=None)
+
+
+def _kurtarma_sayfasi(kid: int, baslik: str, devam: str) -> Response:
+    return _saklanmaz(render_template("kurtarma_kodu.html", baslik=baslik, devam=devam, kod=db.kurtarma_kodu_olustur(kid, dbp())))
+
+
+def _sifre_yenilendi(kid: int) -> Response:
+    session.clear()
+    _katilimci_oturumu(kid)
+    return _kurtarma_sayfasi(kid, "Şifren değişti", url_for("panel.hesabim"))
+
+
+@panel.route("/sifremi-unuttum/yardim", methods=["POST"])
+def sifre_yardimi():
+    telefon, hata, no = request.form.get("kimlik", ""), None, None
+    try:
+        _siklik_siniri("talep", 10, 60, "Kısa sürede çok fazla talep gönderildi.")
+        no = db.sifre_talebi_ekle(telefon, dbp())
+    except ValueError as e:
+        hata = str(e)
+    return render_template("sifremi_unuttum.html", hata=hata, kimlik=telefon, adim="yardim", talep_no=no)
+
+
+@panel.route("/sifre-yenile/<token>", methods=["GET", "POST"])
+def sifre_yenile(token: str):
+    kisi, hata = db.sifre_baglantisi_kisisi(token, dbp()), None
+    if request.method == "POST" and kisi:
+        try:
+            if request.form.get("yeni") != request.form.get("yeni2"):
+                raise ValueError("Yeni şifreler aynı değil.")
+            kid = db.baglantiyla_sifre_yenile(token, request.form.get("yeni", ""), dbp())
+            if kid:
+                return _sifre_yenilendi(kid)
+            kisi = None
+        except ValueError as e:
+            hata = str(e)
+    cevap = _saklanmaz(render_template("sifre_yenile.html", kisi=kisi, hata=hata))
+    cevap.headers["Referrer-Policy"] = "no-referrer"
+    return cevap
+
+
+@panel.route("/sifre-talepleri")
+@giris_gerekli
+def sifre_talepleri():
+    return render_template("sifre_talepleri.html", talepler=db.sifre_talepleri(dbp()))
+
+
+@panel.route("/sifre-talepleri/<int:kid>/sil", methods=["POST"])
+@giris_gerekli
+def sifre_talebi_sil(kid: int):
+    db.sifre_talebi_sil(kid, dbp())
+    flash("Talep silindi. Kişinin şifresi değişmedi.", "tamam")
+    return redirect(url_for("panel.sifre_talepleri"))
 
 
 @panel.route("/cikis", methods=["POST"])
@@ -207,7 +266,7 @@ def ana():
     return render_template("ana.html", o=ozet, son=ozet["hareketler"][:12], aktif=aktif, aktif_ozet=aktif_ozet,
                            aktif_doluluk=aktif_doluluk, bugunku=ozet["etkinlikler"], yaklasan=yaklasan,
                            siradaki=siradaki, siradaki_kapi=kapi_kamera.kapi_saati(siradaki) if siradaki else None,
-                           gelecek_kisi=gelecek_kisi)
+                           gelecek_kisi=gelecek_kisi, kurtarma_var=db.sifre_kodu_var_mi("yonetici", session["yonetici_id"], dbp()))
 
 
 @panel.route("/kisiler", methods=["GET", "POST"])
@@ -244,14 +303,9 @@ def kisi_duzenle(kid: int):
             return redirect(url_for("panel.kisiler"))
         except ValueError as e:
             flash(str(e), "hata")
-    return _kisi_sayfasi(kisi)
-
-
-def _kisi_sayfasi(kisi: dict, yeni_kod: str | None = None) -> str:
-    kid = kisi["Kullanici_ID"]
     durum = next((k for k in db.kullanicilari_listele(dbp()) if k["Kullanici_ID"] == kid), kisi)
     roller = config.FORM_ROLLER + ((kisi["Rol"],) if kisi["Rol"] not in config.FORM_ROLLER else ())
-    return render_template("kisi_duzenle.html", kisi=kisi, durum=durum, roller=roller, yeni_kod=yeni_kod, kod_dk=db.KATILIMCI_KOD_DK,
+    return render_template("kisi_duzenle.html", kisi=kisi, durum=durum, roller=roller,
                            hareketler=db.yoklamalari_listele(kullanici_id=kid, limit=10, db_yolu=dbp()))
 
 
@@ -266,10 +320,12 @@ def _saklanmaz(govde: str) -> Response:
 def kisi_sifre_kodu(kid: int):
     kisi = db.kullanici_getir(kid, dbp()) or abort(404)
     try:
-        return _saklanmaz(_kisi_sayfasi(kisi, db.sifre_kodu_olustur("katilimci", kid, dbp())))
+        kod, token = db.sifre_baglantisi_olustur(kid, dbp())
     except ValueError as e:
         flash(str(e), "hata")
         return redirect(url_for("panel.kisi_duzenle", kid=kid))
+    qr = base64.b64encode(qr_png(ag_adresi(url_for("panel.sifre_yenile", token=token))["url"], 10)).decode()
+    return _saklanmaz(render_template("sifre_onay.html", kisi=kisi, kod=kod, qr=qr, kod_dk=db.KATILIMCI_KOD_DK))
 
 
 @panel.route("/kisiler/<int:kid>/sil", methods=["POST"])
@@ -461,17 +517,21 @@ KAYIT_SINIR_DK, KAYIT_SINIR_TARAYICI, KAYIT_SINIR_AG = 10, 20, 150
 _kayit_sayaci: dict[str, list] = {}
 
 
-def _kayit_siniri() -> None:
+def _siklik_siniri(is_adi: str, tarayici: int, ag: int, mesaj: str) -> None:
     simdi = datetime.now()
     sinir = simdi - timedelta(minutes=KAYIT_SINIR_DK)
     for anahtar in [a for a, z in _kayit_sayaci.items() if z[-1] <= sinir]:
         del _kayit_sayaci[anahtar]
-    anahtarlar = ((f"tarayici:{session.get('csrf')}", KAYIT_SINIR_TARAYICI), (f"ag:{request.remote_addr}", KAYIT_SINIR_AG))
+    anahtarlar = ((f"{is_adi}:tarayici:{session.get('csrf')}", tarayici), (f"{is_adi}:ag:{request.remote_addr}", ag))
     for anahtar, en_cok in anahtarlar:
         if len([z for z in _kayit_sayaci.get(anahtar, []) if z > sinir]) >= en_cok:
-            raise ValueError(f"Kısa sürede çok fazla kayıt yapıldı. {KAYIT_SINIR_DK} dakika sonra tekrar deneyin.")
+            raise ValueError(f"{mesaj} {KAYIT_SINIR_DK} dakika sonra tekrar deneyin.")
     for anahtar, _ in anahtarlar:
         _kayit_sayaci[anahtar] = [z for z in _kayit_sayaci.get(anahtar, []) if z > sinir] + [simdi]
+
+
+def _kayit_siniri() -> None:
+    _siklik_siniri("kayit", KAYIT_SINIR_TARAYICI, KAYIT_SINIR_AG, "Kısa sürede çok fazla kayıt yapıldı.")
 
 
 @panel.route("/kayit/<kod>", methods=["GET", "POST"])
@@ -828,8 +888,7 @@ def hesap_kayit():
             kid = db.hesap_olustur(f.get("ad", ""), f.get("soyad", ""), f.get("telefon", ""), f.get("sifre", ""), dbp())
             session.clear()
             _katilimci_oturumu(kid)
-            flash("Hesabın oluşturuldu. Artık etkinliklere tek tıkla bilet alabilirsin.", "tamam")
-            return redirect(_site_ici(request.args.get("sonra"), url_for("panel.vitrin")))
+            return _kurtarma_sayfasi(kid, "Hesabın hazır", _site_ici(request.args.get("sonra"), url_for("panel.vitrin")))
         except ValueError as e:
             hata = str(e)
     return render_template("hesap_kayit.html", hata=hata)
@@ -849,7 +908,8 @@ def hesabim():
     veri = bilet_sayfasi(k["Kullanici_ID"])
     sekme = request.args.get("bolum", "biletler")
     yeni = [] if sekme in ("yuz", "ayarlar") else db.yeni_yerlesenler(k["Kullanici_ID"], dbp())
-    return render_template("hesabim.html", telefon=db.telefon_goster(k["Telefon"]), sekme=sekme, yeni_yerler=yeni, **veri)
+    return render_template("hesabim.html", telefon=db.telefon_goster(k["Telefon"]), sekme=sekme, yeni_yerler=yeni,
+                           kurtarma_var=db.kurtarma_var_mi(k["Kullanici_ID"], dbp()), **veri)
 
 
 @panel.route("/hesap/<islem>", methods=["POST"])
@@ -865,6 +925,10 @@ def hesap_islem(islem: str):
                 raise ValueError("Yeni şifreler aynı değil.")
             db.hesap_sifre_degistir(k["Kullanici_ID"], f.get("eski", ""), f.get("yeni", ""), dbp())
             flash("Şifren değiştirildi.", "tamam")
+        elif islem == "kurtarma":
+            if not db.hesap_dogrula(k["Telefon"], f.get("sifre", ""), dbp()):
+                raise ValueError("Şifre hatalı, kurtarma kodu oluşturulmadı.")
+            return _kurtarma_sayfasi(k["Kullanici_ID"], "Yeni kodun hazır", url_for("panel.hesabim", bolum="ayarlar"))
         elif islem == "yuz-sil":
             db.yuz_vektoru_sil(k["Kullanici_ID"], dbp())
             flash("Yüz verin silindi. Girişte QR kodunu kullanabilirsin.", "tamam")
@@ -891,8 +955,7 @@ def bilet_hesap(kod: str):
             raise ValueError("Şifreler aynı değil.")
         db.hesap_bagla(kisi["Kullanici_ID"], f.get("telefon", ""), f.get("sifre", ""), dbp())
         _katilimci_oturumu(kisi["Kullanici_ID"])
-        flash("Hesabın oluşturuldu; biletlerin artık telefon numaranla girişte de burada.", "tamam")
-        return redirect(url_for("panel.hesabim"))
+        return _kurtarma_sayfasi(kisi["Kullanici_ID"], "Hesabın hazır", url_for("panel.hesabim"))
     except ValueError as e:
         flash(str(e), "hata")
         return redirect(url_for("panel.biletim", kod=kod))

@@ -26,13 +26,14 @@ yönetim paneline yönlenir.
 - Telefon numarası ve şifreyle hesap açar, biletlerini tek yerde görür
 - 5 kareyle yüzünü tanıtır ya da QR koduyla girer; yüz verisini istediği an siler
 - Gelemeyecekse biletini iptal eder; kontenjan doluysa bekleme listesine girer, yer açılınca bileti otomatik verilir
+- Kayıtta aldığı kurtarma koduyla unuttuğu şifreyi kendisi yeniler; kodu yoksa görevliden yardım ister
 
 **Düzenleyici**
 - Etkinlik, kontenjan, bilet türü (Normal, VIP...) ve afiş yönetimi
 - Canlı yoklama listesi, giriş yoğunluğu grafiği, katılım raporu; yazdırma ve PDF çıktısı
 - Bilet türüne göre alan yetkisi: VIP alanına yalnızca VIP bileti olan girer
 - Gelecek kişi sayısı, giriş yapanlar ve salondaki kişi sayısı
-- Unutulan şifre siteden yenilenir: yönetici kurtarma koduyla, katılımcı görevlinin verdiği 30 dakikalık kodla
+- Şifre talepleri: kurtarma kodunu da kaybeden katılımcıya tek kullanımlık, 30 dakikalık QR verir
 - Kapı ekranı: etkinlik seçilir, bilgisayarın kamerasını tarayıcıda açar, yüzü ya da telefondaki QR kodunu tanır, "Giriş yapabilirsiniz" der
 
 **Kapıdaki kamera**
@@ -67,7 +68,7 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Kurtarma kodu da yoksa yönetici şifresini bu bilgisayardan yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (212 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (219 test) |
 
 ## Klasör yapısı
 

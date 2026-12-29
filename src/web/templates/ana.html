@@ -5,6 +5,8 @@
   <div class="alt-baslik">{{ o.gun.strftime('%d.%m.%Y') }}, sayfa 30 saniyede bir yenilenir</div></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn ikinci" href="{{ url_for('panel.etkinlikler') }}">{{ a.ikon('arti', 17, 'currentColor') }}Yeni etkinlik</a>
   <a class="btn" href="{{ url_for('panel.kapi') }}">{{ a.ikon('yuz', 17, '#141414') }}Kapı ekranını aç</a></div></div>
+{% if talep_sayisi %}<a class="hatirlat onemli" href="{{ url_for('panel.sifre_talepleri') }}"><b>{{ talep_sayisi }} şifre talebi bekliyor</b><span>Şifresini unutan katılımcı yardım istiyor. Aç ve onayla →</span></a>{% endif %}
+{% if not kurtarma_var %}<a class="hatirlat" href="{{ url_for('panel.ayarlar') }}#kurtarma"><b>Kurtarma kodun yok</b><span>Şifreni unutursan siteye giremezsin. Ayarlar'dan bir kez al, sakla →</span></a>{% endif %}
 {% if aktif %}
 <a class="bilet" href="{{ url_for('panel.etkinlik', eid=aktif.Etkinlik_ID) }}">
   <div class="govde">

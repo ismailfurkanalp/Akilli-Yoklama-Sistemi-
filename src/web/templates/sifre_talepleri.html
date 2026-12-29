@@ -1,0 +1,12 @@
+{% extends 'taban.html' %}{% block baslik %}Şifre talepleri{% endblock %}
+{% block bas %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>Şifre talepleri</h1><div class="alt-baslik">Şifresini ve kurtarma kodunu kaybeden katılımcılar. Sayfa kendiliğinden yenilenir.</div></div></div>
+{% if talepler %}
+<p class="soluk" style="margin:0 0 14px">Onaylamadan önce iki şeye bak: karşındakinin ekranındaki <b>talep numarası</b> buradakiyle aynı mı, <b>kimliği</b> bu kişiye mi ait? Emin değilsen onaylama.</p>
+<div class="kart" style="padding:8px 20px"><table><tr><th>Talep no</th><th>Kişi</th><th>Telefon</th><th>Zaman</th><th></th></tr>
+{% for t in talepler %}<tr><td><b class="kod-goster">{{ t.Talep_No }}</b></td><td><b>{{ t.Ad }} {{ t.Soyad }}</b></td><td class="say">{{ t.Telefon|telefon }}</td><td class="say soluk">{{ t.Zaman|tarihsaat }}</td>
+  <td class="sag"><div class="islemler"><form method="post" action="{{ url_for('panel.kisi_sifre_kodu', kid=t.Kullanici_ID) }}">{{ a.csrf() }}<button class="btn kucuk">Onayla, QR göster</button></form>
+  <form method="post" action="{{ url_for('panel.sifre_talebi_sil', kid=t.Kullanici_ID) }}">{{ a.csrf() }}<button class="btn kucuk ikinci">Reddet</button></form></div></td></tr>{% endfor %}</table></div>
+{% else %}<div class="kart"><p class="soluk" style="margin:0">Bekleyen talep yok. Biri giriş sayfasında <b>Şifremi unuttum &gt; Kodum yok, yardım iste</b> derse burada görünür.</p></div>{% endif %}
+{% endblock %}

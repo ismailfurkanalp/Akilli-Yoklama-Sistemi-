@@ -390,3 +390,10 @@ html[data-tema="acik"] .v-giris-bilet { box-shadow: 0 30px 60px -40px rgba(20, 2
 .v-gecti { background: #098F66; color: #FFFFFF; padding: 44px 26px } .v-gecti::backdrop { background: #098F66 }
 .v-gecti b { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 50%; background: #FFFFFF; color: #098F66; font-size: 54px }
 .v-gecti h2 { font: 900 38px/1.1 "Inter Display", Inter, sans-serif; letter-spacing: -.015em; margin: 0 } .v-gecti p { font-size: 17px; margin: 12px 0 26px }
+
+.v-secenekler { display: flex; flex-direction: column; gap: 12px }
+.v-secenekler a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border: 1px solid var(--cizgi); border-radius: 16px; background: var(--yuzey-2); color: var(--murekkep); text-decoration: none }
+.v-secenekler a:hover, .v-secenekler a:focus-visible { border-color: var(--amber) } .v-secenekler b { font-size: 17px } .v-secenekler span { color: var(--soluk); font-size: 14px; line-height: 1.45 }
+.v-talep { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px; border-radius: 16px; background: var(--amber); color: #141414 }
+.v-talep span { font-size: 14px; font-weight: 600 } .v-talep b { font-size: clamp(26px, 8vw, 40px); font-weight: 800; letter-spacing: .06em; line-height: 1.1 } .v-talep .kod-goster { font-size: clamp(22px, 6.4vw, 30px) }
+.v-yapilacak { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; font-size: 15px }

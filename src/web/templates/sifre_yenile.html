@@ -1,0 +1,20 @@
+{% extends '_hesap_kabuk.html' %}{% block baslik %}Yeni şifre{% endblock %}
+{% block manset %}Yeni şifre<br>belirle<em>.</em>{% endblock %}
+{% block kart %}
+{% if kisi %}
+<h2>Merhaba {{ kisi.Ad }}</h2>
+<p class="v-alt-not">Yeni şifreni yaz, hesabına hemen gir. Bu bağlantı bir kez kullanılır.</p>
+<form method="post" class="v-form" data-tek>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="v-alan">Yeni şifre (en az 8 karakter)<input name="yeni" type="password" minlength="8" autocomplete="new-password" required></label>
+  <label class="v-alan">Yeni şifre tekrar<input name="yeni2" type="password" minlength="8" autocomplete="new-password" required></label>
+  <button class="btn v-btn genis">Kaydet ve hesabıma gir</button>
+</form>
+{% include '_tek_gonder.html' %}
+{% else %}
+<h2>Bu QR artık geçerli değil</h2>
+<p class="v-alt-not">Kullanılmış ya da süresi dolmuş. Görevliden yeni bir QR iste.</p>
+<a class="btn v-btn genis" href="{{ url_for('panel.sifremi_unuttum', adim='yardim') }}">Yeniden yardım iste</a>
+{% endif %}
+{% endblock %}
+{% block kocan %}<span>Şifreni hatırladın mı?</span><a class="v-kocan-btn" href="{{ url_for('panel.giris') }}">Giriş yap</a>{% endblock %}

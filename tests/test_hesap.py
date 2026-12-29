@@ -94,7 +94,7 @@ class HesapWeb(Temel):
 
     def test_kayit_giris_cikis(self):
         r = self._kaydol()
-        self.assertIn("/vitrin", r.headers["Location"])
+        self.assertIn('href="/vitrin">Kaydettim', r.get_data(as_text=True))
         s = self.c.get("/hesap").get_data(as_text=True)
         self.assertIn("Merhaba, Furkan", s)
         self.assertIn("0532 123 45 67", s)
@@ -197,7 +197,7 @@ class HesapWeb(Temel):
         self.assertIn("Hesabımı oluştur", self.c.get(f"/bilet/{qr}").get_data(as_text=True))
         r = self.c.post(f"/bilet/{qr}/hesap", data={"csrf": self._csrf(f"/bilet/{qr}"), "telefon": "05551112233",
                                                      "sifre": "12345678", "sifre2": "12345678"})
-        self.assertIn("/hesap", r.headers["Location"])
+        self.assertIn('href="/hesap">Kaydettim', r.get_data(as_text=True))
         self.assertIn("Y Konseri", self.c.get("/hesap").get_data(as_text=True))
         self.assertIn("/hesap", self.c.get(f"/bilet/{qr}").headers["Location"])
 
@@ -216,9 +216,9 @@ class HesapWeb(Temel):
         self.c.post("/giris", data={"kullanici_adi": "admin", "sifre": "gizli1234", "csrf": self._csrf("/giris")})
         self.assertIn("0532 123 45 67", self.c.get(f"/kisiler/{kid}/duzenle").get_data(as_text=True))
         s = self.c.post(f"/kisiler/{kid}/sifre-kodu", data={"csrf": self._csrf(f"/kisiler/{kid}/duzenle")})
-        kod = re.search(r'kod-goster">([A-Z0-9-]+)<', s.get_data(as_text=True)).group(1)
+        kod = re.search(r'kod-goster buyuk">([A-Z0-9-]+)<', s.get_data(as_text=True)).group(1)
         self.assertEqual(s.headers["Cache-Control"], "no-store")
         self.assertNotIn(kod, self.c.get(f"/kisiler/{kid}/duzenle").get_data(as_text=True))
-        self.c.post("/sifremi-unuttum", data={"csrf": self._csrf("/sifremi-unuttum"), "kimlik": "0532 123 45 67",
+        self.c.post("/sifremi-unuttum", data={"csrf": self._csrf("/sifremi-unuttum?adim=kod"), "kimlik": "0532 123 45 67",
                                               "kod": kod.lower(), "yeni": "kendi-sifresi", "yeni2": "kendi-sifresi"})
         self.assertTrue(db.hesap_dogrula("05321234567", "kendi-sifresi", self.yol))

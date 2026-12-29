@@ -1,16 +1,45 @@
 {% extends '_hesap_kabuk.html' %}{% block baslik %}Şifremi unuttum{% endblock %}
 {% block manset %}Yeni şifre<br>belirle<em>.</em>{% endblock %}
 {% block kart %}
-<h2>Şifremi unuttum</h2>
-<p class="v-alt-not"><b>Bilet aldıysan:</b> etkinlik görevlisinden şifre kodu iste; kod 30 dakika geçerlidir.<br><b>Etkinlik düzenliyorsan:</b> Ayarlar'dan aldığın kurtarma kodunu yaz.</p>
-<form method="post" class="v-form" data-tek>
+{% if talep_no %}
+<h2>Talebin görevliye iletildi</h2>
+<div class="v-talep"><span>Talep numaran</span><b>{{ talep_no }}</b></div>
+<ol class="v-yapilacak">
+  <li><b>Görevliye git</b> ve bu ekranı göster.{% if iletisim %} Etkinlikte değilsen şuradan ulaş: <b>{{ iletisim }}</b>{% endif %}</li>
+  <li>Görevli sana bir <b>QR</b> gösterir. Telefonunla okut, yeni şifreni yaz.</li>
+  <li>Okutamazsan görevlinin söylediği <b>kodu</b> yaz.</li>
+</ol>
+<a class="btn v-btn genis" href="{{ url_for('panel.sifremi_unuttum', adim='kod') }}">Görevli kod verdi, yaz</a>
+<p class="v-alt-not">Bu numarayla kayıtlı bir hesap yoksa görevli talebi göremez; numaranı kontrol et.</p>
+{% elif adim == 'kod' %}
+<h2>Kodunu yaz</h2>
+<p class="v-alt-not">Hesap açarken aldığın kurtarma kodunu ya da görevlinin verdiği kodu yaz.</p>
+<form method="post" action="{{ url_for('panel.sifremi_unuttum') }}" class="v-form" data-tek>
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <label class="v-alan">Telefon numarası veya kullanıcı adı<input name="kimlik" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="05xx xxx xx xx" required value="{{ kimlik }}"></label>
-  <label class="v-alan">Kod<input name="kod" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="40" required></label>
+  <label class="v-alan">Kod<input name="kod" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="40" required></label>
   <label class="v-alan">Yeni şifre (en az 8 karakter)<input name="yeni" type="password" minlength="8" autocomplete="new-password" required></label>
   <label class="v-alan">Yeni şifre tekrar<input name="yeni2" type="password" minlength="8" autocomplete="new-password" required></label>
   <button class="btn v-btn genis">Şifremi değiştir</button>
 </form>
+<p class="v-alt-not"><a href="{{ url_for('panel.sifremi_unuttum', adim='yardim') }}">Kodum yok, yardım iste</a></p>
+{% elif adim == 'yardim' %}
+<h2>Görevliden yardım iste</h2>
+<p class="v-alt-not">Telefon numaranı yaz. Görevli kimliğine bakıp sana yeni şifre için bir QR gösterecek.</p>
+<form method="post" action="{{ url_for('panel.sifre_yardimi') }}" class="v-form" data-tek>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="v-alan">Cep telefonu<input name="kimlik" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required value="{{ kimlik }}"></label>
+  <button class="btn v-btn genis">Yardım iste</button>
+</form>
+<p class="v-alt-not"><a href="{{ url_for('panel.sifremi_unuttum', adim='kod') }}">Kodum var</a></p>
+{% else %}
+<h2>Şifremi unuttum</h2>
+<div class="v-secenekler">
+  <a href="{{ url_for('panel.sifremi_unuttum', adim='kod') }}"><b>Kurtarma kodum var</b><span>Hesap açarken aldığın kodla şifreni hemen kendin yenile.</span></a>
+  <a href="{{ url_for('panel.sifremi_unuttum', adim='yardim') }}"><b>Kodum yok, yardım iste</b><span>Görevliye haber gider, sana bir QR gösterir.</span></a>
+</div>
+<p class="v-alt-not">Etkinlik düzenliyorsan Ayarlar'dan aldığın kurtarma koduyla ilk seçeneği kullan.</p>
+{% endif %}
 {% include '_tek_gonder.html' %}
 {% endblock %}
 {% block kocan %}<span>Şifreni hatırladın mı?</span><a class="v-kocan-btn" href="{{ url_for('panel.giris') }}">Giriş yap</a>{% endblock %}

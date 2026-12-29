@@ -1,0 +1,19 @@
+{% extends '_hesap_kabuk.html' %}{% block baslik %}Kurtarma kodun{% endblock %}
+{% block manset %}{{ baslik }}<em>.</em>{% endblock %}
+{% block kart %}
+<h2>Kurtarma kodunu sakla</h2>
+<div class="v-talep"><span>Kurtarma kodun</span><b class="kod-goster" id="kod">{{ kod }}</b></div>
+<p class="v-alt-not">Şifreni unutursan bu kodla kendin yenilersin. <b>Ekran görüntüsünü al ya da kopyala</b>; bir daha gösterilmez. Kimseyle paylaşma.</p>
+<button type="button" class="btn ikinci v-btn genis" id="kopyala">Kodu kopyala</button>
+<a class="btn v-btn genis" href="{{ devam }}">Kaydettim, devam et</a>
+<p class="v-alt-not">Kaybedersen Hesabım &gt; Hesap bölümünden yenisini alabilirsin.</p>
+<script>
+document.getElementById('kopyala').onclick = function () {
+  const k = document.getElementById('kod'), s = getSelection(), a = document.createRange();
+  a.selectNodeContents(k); s.removeAllRanges(); s.addRange(a);
+  let oldu = false; try { oldu = document.execCommand('copy'); } catch (h) { }
+  this.textContent = oldu ? 'Kopyalandı' : 'Kodu basılı tutup kopyala';
+};
+</script>
+{% endblock %}
+{% block kocan %}<span>Bu kod yalnızca sana gösterildi.</span>{% endblock %}

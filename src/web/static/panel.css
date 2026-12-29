@@ -246,3 +246,10 @@ textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--cizgi); bo
 .yan .tema-dugme svg { width: 16px; height: 16px }
 
 h1, h2, h3, .bilet .ad { word-spacing: .06em }
+
+.nav-sayi { margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--amber, #FFC800); color: #141414; font-size: 12.5px; font-weight: 800; text-align: center }
+.hatirlat { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 14px 20px; margin-bottom: 16px; border: 1px solid var(--cizgi); border-radius: 16px; background: var(--yuzey); color: var(--murekkep); text-decoration: none }
+.hatirlat span { color: var(--soluk) } .hatirlat.onemli { background: #FFC800; border-color: #FFC800; color: #141414 } .hatirlat.onemli span { color: #3a3000 }
+.kod-goster.buyuk { font-size: 30px }
+.sifre-onay { display: grid; grid-template-columns: minmax(200px, 340px) minmax(0, 1fr); gap: 30px; align-items: center } .sifre-onay img { width: 100%; border-radius: 14px; display: block; background: #fff }
+@media (max-width: 860px) { .sifre-onay { grid-template-columns: minmax(0, 1fr) } .sifre-onay img { max-width: 320px; margin: 0 auto } }

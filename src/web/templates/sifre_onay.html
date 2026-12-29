@@ -1,0 +1,13 @@
+{% extends 'taban.html' %}{% block baslik %}Şifre yenileme{% endblock %}
+{% block icerik %}
+<div class="ust"><div><h1>{{ kisi.Ad }} {{ kisi.Soyad }}</h1><div class="alt-baslik">Şifre yenileme, {{ kod_dk }} dakika geçerli</div></div>
+  <a class="btn ikinci" href="{{ url_for('panel.sifre_talepleri') }}">← Şifre talepleri</a></div>
+<div class="kart sifre-onay">
+  <img src="data:image/png;base64,{{ qr }}" alt="Şifre yenileme QR kodu">
+  <div><h2>Kişi bu QR'ı kendi telefonuyla okutsun</h2>
+    <p class="soluk">Yeni şifre sayfası açılır, şifresini kendisi yazar ve hesabına girer. Telefonu bu bilgisayarla aynı ağda olmalı.</p>
+    <p class="soluk">Okutamazsa giriş sayfasında <b>Şifremi unuttum &gt; Kurtarma kodum var</b> deyip telefonuyla birlikte bu kodu yazsın:</p>
+    <p><b class="kod-goster buyuk">{{ kod }}</b></p>
+    <p class="not">QR ve kod bir kez kullanılır. Yalnızca {{ kisi.Ad }} görsün; bu sayfadan çıkınca bir daha gösterilmez, gerekirse yenisini oluşturursun.</p></div>
+</div>
+{% endblock %}

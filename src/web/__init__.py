@@ -82,6 +82,7 @@ def create_app(db_yolu=None, test: bool = False) -> Flask:
         ayar = db.ayarlar(dbp())
         return {"csrf_token": csrf_token, "kurum_adi": ayar["kurum_adi"], "iletisim": ayar["iletisim"],
                 "yuz_saklama_saat": int(ayar["yuz_saklama_saat"] or 0),
+                "talep_sayisi": len(db.sifre_talepleri(dbp())) if "yonetici_id" in session else 0,
                 "yonetici": session.get("kullanici_adi"), "simdi": datetime.now(),
                 "oturum_katilimci": _oturum_katilimci()}
 
