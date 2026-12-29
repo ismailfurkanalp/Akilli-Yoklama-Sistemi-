@@ -13,7 +13,8 @@
 {% endif %}
 <form id="form" class="kart" style="display:flex;flex-direction:column;gap:12px">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <label class="onay"><input type="checkbox" name="riza" value="1" id="riza"> <span><b>Açık rıza:</b> Fotoğraflarımdan yalnızca 128 sayılık bir yüz vektörü çıkarılmasına ve bunun yalnızca etkinlik girişinde beni tanımak için kullanılmasına rıza veriyorum. Fotoğraflarım kaydedilmez. Rızamı bu sayfadan istediğim an geri çekebilirim; vermesem de QR kodumla girebilirim. Yüz verim etkinlik bittikten sonra kendiliğinden silinir.</span></label>
+  <label class="onay"><input type="checkbox" name="riza" value="1" id="riza"> <span><b>Açık rıza:</b> Fotoğraflarımdan yalnızca 128 sayılık bir yüz vektörü çıkarılmasına ve bunun yalnızca etkinlik girişinde beni tanımak için kullanılmasına rıza veriyorum. Fotoğraflarım kaydedilmez. Rızamı bu sayfadan istediğim an geri çekebilirim; vermesem de QR kodumla girebilirim. {% if yuz_saklama_saat %}Yüz verim, son etkinliğimden {{ yuz_saklama_saat }} saat sonra kendiliğinden silinir.{% endif %}</span></label>
+  <details style="font-size:13.5px;color:var(--soluk);line-height:1.5"><summary>Aydınlatma metni</summary><p>Yüz verisi biyometrik veridir ve yalnızca açık rızayla, etkinlik girişinde kişiyi tanımak için işlenir. Veri düzenleyicinin bilgisayarında saklanır, üçüncü kişilerle paylaşılmaz.</p>{% include '_kvkk.html' %}</details>
   <div id="kamera" class="kamera" hidden>
     <video id="video" autoplay playsinline muted></video>
     <div class="kamera-yonerge"><b id="k-baslik"></b><span id="k-aciklama"></span></div>

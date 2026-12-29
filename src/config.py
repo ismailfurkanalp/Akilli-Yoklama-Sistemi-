@@ -20,6 +20,7 @@ VARSAYILAN_AYARLAR = {
     "kurum_adi": "Akıllı Yoklama",
     "tolerans_dk": "5",
     "yuz_saklama_saat": "24",
+    "iletisim": "",
 }
 YUZ_TEMIZLIK_ARALIGI_DK = 10
 GENEL_ALAN = "Genel"

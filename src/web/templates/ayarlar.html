@@ -5,13 +5,15 @@
   <div class="kart"><h2>Genel</h2>
     <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="genel">
       <label class="alan">Kurum / mekân adı<input name="kurum_adi" value="{{ ayar.kurum_adi }}" placeholder="Örn. Niksar Kültür Merkezi"></label>
+      <label class="alan">KVKK iletişim bilgisi<input name="iletisim" maxlength="200" value="{{ ayar.iletisim }}" placeholder="E-posta, telefon ya da adres"></label>
+      <p class="not" style="margin:0">Kayıt sayfasındaki aydınlatma metninde ve rıza formunda herkese görünür. Boş bırakırsan "etkinlik görevlisine" yazar.</p>
       <label class="alan">Geç sayılma toleransı (dk)<input type="number" name="tolerans_dk" min="0" max="120" value="{{ ayar.tolerans_dk }}" style="width:130px"></label>
       <p class="not" style="margin:0">Etkinlik başladıktan sonra bu süre içinde gelen “geç” sayılmaz.</p>
       <div><button class="btn">Kaydet</button></div></form></div>
   <div class="kart"><h2>Gizlilik <small>yüz verisinin saklanması</small></h2>
     <form method="post" style="display:flex;flex-direction:column;gap:12px">{{ a.csrf() }}<input type="hidden" name="islem" value="gizlilik">
       <label class="alan">Etkinlik bittikten kaç saat sonra silinsin<input type="number" name="yuz_saklama_saat" min="0" max="720" value="{{ ayar.yuz_saklama_saat or 24 }}" style="width:130px"></label>
-      <p class="not" style="margin:0">Kişinin kayıtlı olduğu son etkinlik bitip bu süre geçince yüz vektörü kendiliğinden silinir; QR kodu ve katılım kayıtları kalır. 0 yazarsanız otomatik silme kapanır. Hiçbir etkinliğe kayıtlı olmayan kişilere (görevliler) dokunulmaz.{% if ayar.son_yuz_temizligi %}<br>Son temizlik: {{ ayar.son_yuz_temizligi }}{% endif %}</p>
+      <p class="not" style="margin:0">Kişinin kayıtlı olduğu son etkinlik bitip bu süre geçince yüz vektörü kendiliğinden silinir; QR kodu ve katılım kayıtları kalır. 0 yazarsanız otomatik silme kapanır. Etkinliği silinen ya da listeden çıkarılan katılımcının yüz verisi de bu süre sonunda silinir. Listede olmayan görevlilere (Personel) dokunulmaz.{% if ayar.son_yuz_temizligi %}<br>Son temizlik: {{ ayar.son_yuz_temizligi }}{% endif %}</p>
       <div><button class="btn">Kaydet</button></div></form></div>
   <div class="kart"><h2>API anahtarı <small>diğer uygulamalar için</small></h2>
     {% if ayar.api_anahtari %}

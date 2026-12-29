@@ -29,7 +29,7 @@
 {% block icerik %}{% endblock %}</main>
 <footer class="v-alt"><div class="v-kap">
   <span>{{ kurum_adi }} · Akıllı Yoklama</span>
-  <span>Kayıt için ad ve soyad yeter; hesap açarsan telefonun yalnızca giriş için kullanılır. Yüz tanıma isteğe bağlıdır; fotoğraf saklanmaz, yüz verisi etkinlikten sonra silinir.</span>
+  <span>Kayıt için ad ve soyad yeter; hesap açarsan telefonun yalnızca giriş için kullanılır. Yüz tanıma isteğe bağlıdır; fotoğraf saklanmaz, yüz verisi {{ 'etkinlikten sonra' if yuz_saklama_saat else 'istediğin an' }} silinir.</span>
 </div></footer>
 <script src="{{ url_for('static', filename='tema.js') }}"></script>
 {% block son %}{% endblock %}

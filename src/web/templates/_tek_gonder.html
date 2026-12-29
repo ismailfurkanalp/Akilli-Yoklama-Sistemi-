@@ -1,0 +1,10 @@
+<script>
+document.querySelectorAll('form[data-tek]').forEach(f => {
+  const d = f.querySelector('button.btn'), yazi = d.textContent;
+  f.addEventListener('submit', e => {
+    if (f.dataset.gitti) { e.preventDefault(); return; }
+    f.dataset.gitti = '1'; d.disabled = true; d.textContent = 'Gönderiliyor…';
+  });
+  addEventListener('pageshow', () => { delete f.dataset.gitti; d.disabled = false; d.textContent = yazi; });
+});
+</script>

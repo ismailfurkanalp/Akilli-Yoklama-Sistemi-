@@ -68,6 +68,99 @@ class Kontenjan(Temel):
             db.hesapla_kayit(self.kod(eid), kid, db_yolu=self.yol)
 
 
+class YuzVerisiSahipsizKalmaz(Temel):
+    def setUp(self):
+        super().setUp()
+        self.eid = self.etkinlik(tarih=gun(3))
+        self.kid, _ = db.online_kayit(self.kod(self.eid), "A", "B", self.yol)
+        self.gorevli = db.kullanici_ekle("Kapı", "Görevlisi", "Personel", self.yol)
+        for k in (self.kid, self.gorevli):
+            db.yuz_vektoru_kaydet(k, np.ones(128), self.yol)
+
+    def _sil(self, saat):
+        return db.suresi_dolan_yuzleri_sil(datetime.now() + timedelta(hours=saat), 24, self.yol)
+
+    def test_etkinlik_silinince(self):
+        db.etkinlik_sil(self.eid, self.yol)
+        self.assertEqual(self._sil(23), [])
+        self.assertEqual(self._sil(25), [self.kid])
+        self.assertIsNotNone(db.yuz_vektoru_getir(self.gorevli, self.yol))
+
+    def test_listeden_cikarilinca(self):
+        db.katilimci_sil(self.eid, self.kid, self.yol)
+        self.assertEqual(self._sil(25), [self.kid])
+
+    def test_gelecek_etkinligi_olan_kalir(self):
+        self.assertEqual(self._sil(25), [])
+
+
+class CiftGonderim(Temel):
+    def setUp(self):
+        super().setUp()
+        db.yonetici_ekle("demo", "demo-parola-1", self.yol)
+        self.eid = self.etkinlik(tarih=gun(3), kapasite=100)
+        self.app = create_app(self.yol, test=True)
+        self.c = self.app.test_client()
+        self.adres = f"/kayit/{self.kod(self.eid)}"
+
+    def _form(self, c=None, **ek):
+        s = (c or self.c).get(self.adres).get_data(as_text=True)
+        return {a: re.search(rf'name="{a}" value="([^"]+)"', s).group(1) for a in ("csrf", "form_no")} | {
+            "ad": "Can", "soyad": "Kaya", "aydinlatma": "1"} | ek
+
+    def _kayitli(self):
+        return db.etkinlik_getir(self.eid, self.yol)["Kayitli"]
+
+    def test_ayni_form_tek_bilet(self):
+        v = self._form()
+        qr = {re.search(r"base64,([^\"]+)", self.c.post(self.adres, data=v).get_data(as_text=True)).group(1) for _ in range(30)}
+        self.assertEqual((self._kayitli(), len(qr)), (1, 1))
+        self.c.post(self.adres, data=v | {"ad": "Ece"})
+        self.c.post(self.adres, data=self._form())
+        self.assertEqual(self._kayitli(), 3)
+
+    def test_ayni_anda_gelen_iki_istek(self):
+        bariyer, sonuc = threading.Barrier(8), []
+
+        def gonder():
+            bariyer.wait()
+            sonuc.append(db.online_kayit(self.kod(self.eid), "Can", "Kaya", self.yol, form_no="f1")[0])
+        isler = [threading.Thread(target=gonder) for _ in range(8)]
+        [t.start() for t in isler]; [t.join() for t in isler]
+        self.assertEqual((len(sonuc), len(set(sonuc)), self._kayitli()), (8, 1, 1))
+
+    def test_son_bileti_alan_sayfayi_yenileyebilir(self):
+        eid = self.etkinlik("Tek", gun(4), kapasite=1)
+        ilk = db.online_kayit(self.kod(eid), "A", "B", self.yol, form_no="x")
+        self.assertEqual(db.online_kayit(self.kod(eid), "A", "B", self.yol, form_no="x"), ilk)
+
+    def test_tarayici_ve_ag_siniri(self):
+        for i in range(25):
+            r = self.c.post(self.adres, data=self._form(ad=f"K{i}"))
+        self.assertIn("çok fazla kayıt", r.get_data(as_text=True))
+        self.assertEqual(self._kayitli(), 20)
+        baska = self.app.test_client()
+        self.assertIn("base64,", baska.post(self.adres, data=self._form(baska)).get_data(as_text=True))
+        from src.web import panel as p
+        with mock.patch.object(p, "KAYIT_SINIR_AG", 21):
+            c = self.app.test_client()
+            self.assertIn("çok fazla kayıt", c.post(self.adres, data=self._form(c)).get_data(as_text=True))
+
+    def test_aydinlatma_metinleri(self):
+        s = self.c.get(self.adres).get_data(as_text=True)
+        self.assertIn("KVKK madde 11", s); self.assertIn("24 saat sonra", s); self.assertIn("etkinlik görevlisine", s)
+        self.c.post("/giris", data={"csrf": self._form()["csrf"], "kimlik": "demo", "sifre": "demo-parola-1"})
+        t = re.search(r'name="csrf" value="([^"]+)"', self.c.get("/ayarlar").get_data(as_text=True)).group(1)
+        self.c.post("/ayarlar", data={"csrf": t, "islem": "genel", "kurum_adi": "X", "tolerans_dk": "5", "iletisim": "kvkk@ornek.com"})
+        self.c.post("/ayarlar", data={"csrf": t, "islem": "gizlilik", "yuz_saklama_saat": "48"})
+        kid = db.kullanici_ekle("A", "B", "Katılımcı", self.yol)
+        for adres in (self.adres, f"/kisiler/{kid}/riza", f"/yuz/{db.baglanti_kodu_getir(kid, self.yol)}"):
+            s = self.c.get(adres).get_data(as_text=True)
+            for parca in ("kvkk@ornek.com", "48 saat sonra", "KVKK madde 11"):
+                self.assertIn(parca, s, adres)
+        self.assertNotIn("derse", s); self.assertNotIn("Kurumdan", s)
+
+
 class GeceYarisi(Temel):
     def setUp(self):
         super().setUp()

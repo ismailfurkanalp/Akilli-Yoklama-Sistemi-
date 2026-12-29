@@ -420,6 +420,23 @@ def katilimci_cikar(eid: int, kid: int):
     return redirect(url_for("panel.etkinlik", eid=eid))
 
 
+KAYIT_SINIR_DK, KAYIT_SINIR_TARAYICI, KAYIT_SINIR_AG = 10, 20, 150
+_kayit_sayaci: dict[str, list] = {}
+
+
+def _kayit_siniri() -> None:
+    simdi = datetime.now()
+    sinir = simdi - timedelta(minutes=KAYIT_SINIR_DK)
+    for anahtar in [a for a, z in _kayit_sayaci.items() if z[-1] <= sinir]:
+        del _kayit_sayaci[anahtar]
+    anahtarlar = ((f"tarayici:{session.get('csrf')}", KAYIT_SINIR_TARAYICI), (f"ag:{request.remote_addr}", KAYIT_SINIR_AG))
+    for anahtar, en_cok in anahtarlar:
+        if len([z for z in _kayit_sayaci.get(anahtar, []) if z > sinir]) >= en_cok:
+            raise ValueError(f"Kısa sürede çok fazla kayıt yapıldı. {KAYIT_SINIR_DK} dakika sonra tekrar deneyin.")
+    for anahtar, _ in anahtarlar:
+        _kayit_sayaci[anahtar] = [z for z in _kayit_sayaci.get(anahtar, []) if z > sinir] + [simdi]
+
+
 @panel.route("/kayit/<kod>", methods=["GET", "POST"])
 def online_kayit(kod: str):
     seri = db.acik_seri(kod, dbp())
@@ -442,8 +459,11 @@ def online_kayit(kod: str):
             hata = "Devam etmek için aydınlatma metnini onaylayın."
         else:
             try:
+                form_no = f.get("form_no", "")[:64] or None
+                if not db.form_sahibi(kod, form_no, f.get("ad"), f.get("soyad"), dbp()):
+                    _kayit_siniri()
                 kid, qr = db.online_kayit(kod, f.get("ad", ""), f.get("soyad", ""), dbp(),
-                                          bilet_turu=f.get("bilet_turu"))
+                                          bilet_turu=f.get("bilet_turu"), form_no=form_no)
                 kisi = db.kullanici_getir(kid, dbp())
                 seri = db.acik_seri(kod, dbp())
                 resim = base64.b64encode(qr_png(config.QR_ONEK + qr, 10)).decode()
@@ -453,6 +473,7 @@ def online_kayit(kod: str):
                 hata = str(e)
     zaten = bool(k and seri and any(x["Kullanici_ID"] == k["Kullanici_ID"] for x in db.katilimcilar(seri[0]["Etkinlik_ID"], dbp())))
     return render_template("kayit_formu.html", seri=seri, kod=kod, hata=hata, katilimci=k, zaten=zaten,
+                           form_no=request.form.get("form_no") or secrets.token_urlsafe(16),
                            bilet_turleri=db.bilet_turleri(seri[0]) if seri else ["Normal"],
                            acik=bool(seri and seri[0]["Kayit_Acik"]),
                            dolu=any(e["Kapasite"] and e["Kayitli"] >= e["Kapasite"] for e in seri))
@@ -949,7 +970,10 @@ def ayarlar():
                 if not 0 <= tol <= 120:
                     raise ValueError("Tolerans 0–120 dakika olmalı.")
                 ad = f.get("kurum_adi", "").strip() or config.VARSAYILAN_AYARLAR["kurum_adi"]
-                for k, v in (("kurum_adi", ad), ("tolerans_dk", str(tol))):
+                iletisim = " ".join(f.get("iletisim", "").split())
+                if len(iletisim) > 200:
+                    raise ValueError("İletişim bilgisi en çok 200 karakter olabilir.")
+                for k, v in (("kurum_adi", ad), ("tolerans_dk", str(tol)), ("iletisim", iletisim)):
                     db.ayar_kaydet(k, v, dbp())
                 flash("Ayarlar kaydedildi.", "tamam")
             elif islem == "gizlilik":

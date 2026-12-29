@@ -36,7 +36,7 @@
 <div class="bos-bilet"><div class="ic s" style="width:42px;height:42px">{{ a.ikon('takvim', 20) }}</div><div><b>Şu an süren etkinlik yok.</b>
   <div class="soluk">Kapıdaki girişler, etkinlik başlamadan 15 dakika önceden itibaren o etkinliğe yazılır. <a href="{{ url_for('panel.etkinlikler') }}">Etkinlik ekle</a></div></div></div>
 {% endif %}
-<div class="sayilar">
+<div class="sayilar bes">
   <div class="kart sayi"><div class="k"><div class="ic s">{{ a.ikon('kisiler') }}</div>Gelecek kişi</div><div class="v say">{{ gelecek_kisi }}</div><div class="t">bitmemiş etkinliklerin bileti</div></div>
   <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('takvim') }}</div>Bugünkü etkinlik</div><div class="v say">{{ o.etkinlikler|length }}</div><div class="t">{{ o.kayitli }} online kayıt</div></div>
   <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Bugün giriş yapan</div><div class="v say">{{ o.kisi }}</div><div class="t">{{ o.giris }} giriş</div></div>

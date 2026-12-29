@@ -6,7 +6,7 @@
     <input type="date" name="tarih" value="{{ o.gun.isoformat() }}">
     <select name="rol"><option value="">Tüm roller</option>{% for r in roller %}<option{% if r == rol %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
     <button class="btn ikinci">Göster</button><button type="button" class="btn" onclick="window.print()">Yazdır / PDF</button></form></div>
-<div class="sayilar">
+<div class="sayilar dort">
   <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Gelen</div><div class="v say">{{ o.gelen }}</div></div>
   <div class="kart sayi"><div class="k"><div class="ic s">{{ a.ikon('saat') }}</div>Geç kalan</div><div class="v say">{{ o.gec }}</div></div>
   <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('erken') }}</div>Erken çıkan</div><div class="v say">{{ o.erken }}</div></div>

@@ -50,6 +50,7 @@ def create_app(db_yolu=None, test: bool = False) -> Flask:
     from src.web.api import api
     from src.web import panel as panel_modulu
     from src.web.panel import panel
+    panel_modulu._kayit_sayaci.clear()
     panel_modulu._giris_hatalari.clear()
     app.register_blueprint(panel)
     app.register_blueprint(api, url_prefix="/api/v1")
@@ -78,7 +79,9 @@ def create_app(db_yolu=None, test: bool = False) -> Flask:
 
     @app.context_processor
     def _sablon_degiskenleri():
-        return {"csrf_token": csrf_token, "kurum_adi": db.ayar_getir("kurum_adi", db_yolu=dbp()),
+        ayar = db.ayarlar(dbp())
+        return {"csrf_token": csrf_token, "kurum_adi": ayar["kurum_adi"], "iletisim": ayar["iletisim"],
+                "yuz_saklama_saat": int(ayar["yuz_saklama_saat"] or 0),
                 "yonetici": session.get("kullanici_adi"), "simdi": datetime.now(),
                 "oturum_katilimci": _oturum_katilimci()}
 

@@ -11,7 +11,7 @@
 {% if one_cikan %}{% set e = one_cikan %}{% set t = e.Tarih|takvim %}
 <section class="v-sahne">
   <a class="v-sahne-afis{% if not e.Afis %} bos{% endif %}" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}" tabindex="-1" aria-hidden="true">
-    {% if e.Afis %}<img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="">{% else %}<span class="v-afis-yazi">{{ e.Tur }}</span>{% endif %}</a>
+    {% if e.Afis %}<img class="zemin" src="{{ url_for('panel.afis', ad=e.Afis) }}" alt=""><img src="{{ url_for('panel.afis', ad=e.Afis) }}" alt="">{% else %}<span class="v-afis-yazi">{{ e.Tur }}</span>{% endif %}</a>
   <div class="v-sahne-govde">
     <span class="v-sahne-ust">{% if aktif and aktif.Etkinlik_ID == e.Etkinlik_ID %}<i class="v-nabiz"></i>Şu an sahnede{% else %}Sıradaki etkinlik{% endif %} · {{ e.Tur }}</span>
     <h1><a href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}">{{ e.Ad }}</a></h1>
@@ -48,7 +48,7 @@
   <ol class="v-adimlar">
     <li><b>Kaydol</b><span>Yalnızca ad ve soyad. Kişisel QR biletin anında gelir.</span></li>
     <li><b>5 selfie çek</b><span>Telefonundan ya da bilgisayarından, yaklaşık bir dakika.</span></li>
-    <li><b>Kameraya bak, geç</b><span>Kapı ekranında adınla karşılanırsın. Yüz verin etkinlikten sonra silinir.</span></li>
+    <li><b>Kameraya bak, geç</b><span>Kapı ekranında adınla karşılanırsın. Yüz verin {{ 'etkinlikten sonra' if yuz_saklama_saat else 'istediğin an' }} silinir.</span></li>
   </ol>
 </section>
 {% endif %}

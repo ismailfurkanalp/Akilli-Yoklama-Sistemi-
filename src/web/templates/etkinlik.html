@@ -4,7 +4,7 @@
 <div class="ust"><div><h1>{{ e.Ad }} {% if aktif %}<span class="etiket e-y" style="vertical-align:middle">● Şu an sürüyor</span>{% endif %}</h1>
   <div class="alt-baslik">{{ e.Tur }} · {{ e.Tarih|tarih }} · {{ e.Baslangic }}–{{ e.Bitis }}{% if e.Yer %} · {{ e.Yer }}{% endif %}{% if seri|length > 1 %} · {{ seri|length }} oturumluk seri{% endif %} · {{ 'Katılımcı listesi' if liste else 'Beklenen: ' ~ (e.Katilimci_Rol or 'Herkes') }}</div></div>
   <div class="form-satir yazdirma"><a class="btn ikinci" href="{{ url_for('panel.etkinlikler') }}">← Etkinlikler</a>{% if aktif %}<a class="btn ikinci" href="{{ url_for('panel.kapi', etkinlik=e.Etkinlik_ID) }}" target="_blank">Kapı ekranı</a>{% for t in bilet_turleri[1:] %}<a class="btn ikinci" href="{{ url_for('panel.kapi', etkinlik=e.Etkinlik_ID, alan=t) }}" target="_blank">{{ t }} kapısı</a>{% endfor %}{% endif %}<a class="btn ikinci" href="{{ url_for('panel.vitrin_detay', eid=e.Etkinlik_ID) }}" target="_blank">Vitrinde gör ↗</a><button class="btn" onclick="window.print()">Yazdır / PDF</button></div></div>
-<div class="sayilar">
+<div class="sayilar dort">
   <div class="kart sayi"><div class="k"><div class="ic y">{{ a.ikon('giris') }}</div>Gelen</div><div class="v say">{{ k.gelen }}<span style="font-size:20px;color:var(--soluk)"> / {{ k.beklenen }}</span></div><div class="t">{% if k.oran is not none %}katılım %{{ k.oran }}{% endif %}{% if k.misafir %} · +{{ k.misafir }} kayıtsız{% endif %}</div></div>
   <div class="kart sayi"><div class="k"><div class="ic m">{{ a.ikon('icerde') }}</div>Şu an salonda</div>
     <div class="v say">{{ doluluk.icerde }}{% if doluluk.kapasite %}<span style="font-size:20px;color:var(--soluk)"> / {{ doluluk.kapasite }}</span>{% endif %}</div>

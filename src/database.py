@@ -36,7 +36,7 @@ def baglanti(db_yolu=None):
         conn.close()
 
 
-SEMA_SURUMU = 8
+SEMA_SURUMU = 9
 
 _EK_SUTUNLAR = [
     ("YOKLAMA", "Tip", "TEXT NOT NULL DEFAULT 'Giriş' CHECK (Tip IN ('Giriş', 'Çıkış'))"),
@@ -687,11 +687,20 @@ def _kayda_acik_seri(kayit_kodu: str, db_yolu=None) -> list[dict]:
     return seri
 
 
-def _bilet_kes(seri: list[dict], kullanici_id: int | None, yeni_kisi: tuple | None, bilet_turu: str, db_yolu) -> tuple[int, int]:
+def _bilet_kes(seri: list[dict], kullanici_id: int | None, yeni_kisi: tuple | None, bilet_turu: str, db_yolu,
+               form_no: str | None = None) -> tuple[int, int]:
     with baglanti(db_yolu) as conn:
         conn.execute("BEGIN IMMEDIATE")
         if yeni_kisi:
+            onceki = _form_sahibi(conn, seri[0]["Kayit_Kodu"], form_no, *yeni_kisi)
+            if onceki:
+                return onceki, 0
             kullanici_id = conn.execute("INSERT INTO KULLANICI (Ad, Soyad, Rol) VALUES (?, ?, 'Katılımcı')", yeni_kisi).lastrowid
+            if form_no:
+                conn.execute("DELETE FROM FORM_GONDERIMI WHERE Zaman < ?",
+                             ((datetime.now() - timedelta(days=1)).strftime(ZAMAN_BICIMI),))
+                conn.execute("INSERT INTO FORM_GONDERIMI (Form_No, Kayit_Kodu, Kullanici_ID, Zaman) VALUES (?, ?, ?, ?)",
+                             (form_no, seri[0]["Kayit_Kodu"], kullanici_id, _simdi_metin()))
         alinmis = {r[0] for r in conn.execute("SELECT Etkinlik_ID FROM KATILIMCI WHERE Kullanici_ID = ?", (kullanici_id,))}
         eksik = [e["Etkinlik_ID"] for e in seri if e["Etkinlik_ID"] not in alinmis]
         for eid in eksik:
@@ -704,13 +713,28 @@ def _bilet_kes(seri: list[dict], kullanici_id: int | None, yeni_kisi: tuple | No
         return kullanici_id, len(eksik)
 
 
-def online_kayit(kayit_kodu: str, ad: str, soyad: str, db_yolu=None, bilet_turu: str | None = None) -> tuple[int, str]:
+def _form_sahibi(conn, kayit_kodu: str, form_no: str | None, ad: str, soyad: str) -> int | None:
+    if not form_no:
+        return None
+    satir = conn.execute("""SELECT F.Kullanici_ID FROM FORM_GONDERIMI F JOIN KULLANICI K ON K.Kullanici_ID = F.Kullanici_ID
+                            WHERE F.Form_No = ? AND F.Kayit_Kodu = ? AND K.Ad = ? AND K.Soyad = ?""",
+                         (form_no, kayit_kodu, ad, soyad)).fetchone()
+    return satir[0] if satir else None
+
+
+def form_sahibi(kayit_kodu: str, form_no: str | None, ad: str, soyad: str, db_yolu=None) -> int | None:
+    with baglanti(db_yolu) as conn:
+        return _form_sahibi(conn, kayit_kodu, form_no, (ad or "").strip(), (soyad or "").strip())
+
+
+def online_kayit(kayit_kodu: str, ad: str, soyad: str, db_yolu=None, bilet_turu: str | None = None,
+                 form_no: str | None = None) -> tuple[int, str]:
     seri = _kayda_acik_seri(kayit_kodu, db_yolu)
     ad, soyad = (ad or "").strip(), (soyad or "").strip()
     if not ad or not soyad or len(ad) > 60 or len(soyad) > 60:
         raise ValueError("Ad ve soyad girin.")
     bilet_turu = _bilet_turu_dogrula(seri[0]["Etkinlik_ID"], bilet_turu, db_yolu)
-    kid, _ = _bilet_kes(seri, None, (ad, soyad), bilet_turu, db_yolu)
+    kid, _ = _bilet_kes(seri, None, (ad, soyad), bilet_turu, db_yolu, form_no)
     return kid, qr_kodu_getir(kid, db_yolu=db_yolu)
 
 
@@ -901,10 +925,12 @@ def suresi_dolan_yuzleri_sil(simdi: datetime | None = None, saat: int | None = N
     with baglanti(db_yolu) as conn:
         idler = [r[0] for r in conn.execute(
             f"""SELECT V.Kullanici_ID FROM YUZ_VEKTORU V
-               JOIN KATILIMCI KT ON KT.Kullanici_ID = V.Kullanici_ID
-               JOIN ETKINLIK E ON E.Etkinlik_ID = KT.Etkinlik_ID
+               JOIN KULLANICI K ON K.Kullanici_ID = V.Kullanici_ID
+               LEFT JOIN KATILIMCI KT ON KT.Kullanici_ID = V.Kullanici_ID
+               LEFT JOIN ETKINLIK E ON E.Etkinlik_ID = KT.Etkinlik_ID
                GROUP BY V.Kullanici_ID
-               HAVING MAX({_BITIS_ANI}) < ? AND COALESCE(MAX(V.Izin_Tarihi), '') < ?""",
+               HAVING CASE WHEN COUNT(E.Etkinlik_ID) = 0 THEN K.Rol = 'Katılımcı' ELSE MAX({_BITIS_ANI}) < ? END
+                      AND COALESCE(MAX(V.Izin_Tarihi), '') < ?""",
             (sinir, sinir)).fetchall()]
         if idler:
             conn.executemany("DELETE FROM YUZ_VEKTORU WHERE Kullanici_ID = ?", [(i,) for i in idler])

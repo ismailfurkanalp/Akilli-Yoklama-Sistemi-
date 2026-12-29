@@ -1,19 +1,27 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Açık rıza formu · {{ kisi.Ad }} {{ kisi.Soyad }}</title>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Aydınlatma metni ve açık rıza · {{ kisi.Ad }} {{ kisi.Soyad }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
-<style>body{background:#fff;max-width:720px;margin:0 auto;padding:40px;line-height:1.6}h1{font-size:22px;margin-bottom:4px}
-.imza{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px}.imza div{border-top:1px solid #333;padding-top:6px;font-size:14px}
-.secim{margin:18px 0;font-size:15px}.secim div{margin:8px 0}@media print{.yazdirma{display:none}body{padding:0}}</style></head>
+<style>body{background:#fff;color:#141414;max-width:720px;margin:0 auto;padding:32px;line-height:1.5;font-size:15px}h1{font-size:21px;margin-bottom:4px}h2{font-size:17px;margin:22px 0 6px}p{margin:8px 0}
+.soluk{color:#555}.riza{border:1px solid #333;border-radius:8px;padding:4px 18px 18px;margin-top:22px;break-inside:avoid}
+.imza{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:44px}.imza div{border-top:1px solid #333;padding-top:6px;font-size:14px}
+.secim div{margin:8px 0}@media print{.yazdirma{display:none!important}body{padding:0}}</style></head>
 <body>
-<h1>Yüz Verisinin İşlenmesine İlişkin Aydınlatma ve Açık Rıza Formu</h1>
+<h1>Yüz Verisi Aydınlatma Metni ve Açık Rıza Beyanı</h1>
 <p class="soluk">{{ kurum_adi }} · Akıllı Yoklama Sistemi</p>
 <p><b>Ad Soyad:</b> {{ kisi.Ad }} {{ kisi.Soyad }} &nbsp; · &nbsp; <b>Rol:</b> {{ kisi.Rol }} &nbsp; · &nbsp; <b>No:</b> {{ kisi.Kullanici_ID }}</p>
-<p><b>Ne işlenir?</b> Yüz görüntünüzden çıkarılan 128 sayılık bir yüz vektörü. Fotoğrafınız kaydedilmez; bu sayılardan fotoğrafınız geri elde edilemez.</p>
-<p><b>Ne amaçla?</b> Yalnızca derse/etkinliğe giriş ve yoklama kaydının otomatik alınması.</p>
-<p><b>İsteğe bağlıdır.</b> Rıza vermezseniz size bir QR giriş kartı verilir; yoklamanız aynı şekilde alınır. Rıza vermemek hiçbir hak kaybına yol açmaz.</p>
-<p><b>Geri çekme.</b> Rızanızı istediğiniz an geri çekebilirsiniz; yüz veriniz sistemden hemen silinir. Kurumdan ayrıldığınızda da silinir.</p>
-<p><b>Saklama ve aktarım.</b> Veri kurumun kendi bilgisayarında saklanır, üçüncü kişilere aktarılmaz.</p>
-<div class="secim"><div>☐ Yüz verimin yukarıdaki amaçla işlenmesine <b>açık rıza veriyorum.</b></div>
-<div>☐ Rıza <b>vermiyorum</b>; QR giriş kartı kullanacağım.</div></div>
-<div class="imza"><div>Tarih</div><div>İmza</div></div>
+<h2>1. Aydınlatma metni</h2>
+<p><b>Veri sorumlusu:</b> {{ kurum_adi }}. <b>Başvuru:</b> {{ iletisim or '..................................................................' }}</p>
+<p><b>Ne işlenir?</b> Kameradan alınan görüntünüzden çıkarılan 128 sayılık bir yüz vektörü. Fotoğrafınız kaydedilmez.</p>
+<p><b>Ne amaçla?</b> Yalnızca etkinlik girişinde sizi tanımak ve katılımınızı kaydetmek.</p>
+<p><b>Hukuki sebep.</b> Yüz verisi biyometrik veridir; yalnızca açık rızanızla işlenir (KVKK madde 6).</p>
+<p><b>İsteğe bağlıdır.</b> Rıza vermezseniz etkinliğe QR kodunuzla girersiniz; hiçbir hak kaybınız olmaz.</p>
+<p><b>Saklama süresi.</b> {% if yuz_saklama_saat %}{% if kisi.Rol == 'Katılımcı' %}Yüz veriniz, kayıtlı olduğunuz son etkinlik bittikten {{ yuz_saklama_saat }} saat sonra otomatik silinir.{% else %}Bir etkinliğin katılımcı listesindeyseniz yüz veriniz son etkinlikten {{ yuz_saklama_saat }} saat sonra otomatik silinir; listede değilseniz göreviniz bittiğinde görevli tarafından silinir.{% endif %}{% else %}Yüz veriniz, siz istediğinizde hemen silinir.{% endif %}</p>
+<p><b>Aktarım.</b> Veri düzenleyicinin kendi bilgisayarında saklanır, üçüncü kişilere aktarılmaz.</p>
+<p><b>Haklarınız (KVKK madde 11).</b> Verinizin işlenip işlenmediğini ve hangi amaçla kullanıldığını öğrenebilir, bilgi isteyebilir, kimlere aktarıldığını bilebilir; yanlış ya da eksik verinin düzeltilmesini, verinizin silinmesini ve bunların aktarılan kişilere bildirilmesini isteyebilir; yalnızca otomatik analizle aleyhinize çıkan bir sonuca itiraz edebilir, zarara uğrarsanız giderilmesini isteyebilirsiniz. Başvurunuzu yukarıdaki iletişim bilgisine yapabilirsiniz.</p>
+<div class="riza">
+<h2>2. Açık rıza beyanı</h2>
+<div class="secim"><div>☐ Aydınlatma metnini okudum. Yüz verimin etkinlik girişinde beni tanımak için işlenmesine <b>açık rıza veriyorum.</b></div>
+<div>☐ Rıza <b>vermiyorum</b>; QR kodumla gireceğim.</div></div>
+<p>Rızanızı istediğiniz an geri çekebilirsiniz; yüz veriniz sistemden hemen silinir.</p>
+<div class="imza"><div>Tarih</div><div>İmza</div></div></div>
 <div class="form-satir yazdirma" style="margin-top:30px"><a class="btn ikinci" href="{{ url_for('panel.kisi_duzenle', kid=kisi.Kullanici_ID) }}">← Geri</a><button class="btn" onclick="window.print()">Yazdır</button></div>
 </body></html>

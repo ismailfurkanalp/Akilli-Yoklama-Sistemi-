@@ -77,6 +77,16 @@ h2 small { font-family: "Inter"; font-size: 13px; font-weight: 500; color: var(-
 .sayilar { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; overflow: hidden }
 .sayilar > .kart { border: 0; border-radius: 0; background: transparent; padding: 18px 22px }
 .sayilar > .kart + .kart { border-left: 1px solid var(--cizgi) }
+.sayilar.dort { grid-template-columns: repeat(4, minmax(0, 1fr)) } .sayilar.bes { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+@media (max-width: 1400px) { .sayilar.bes > .kart { padding: 18px 16px } }
+@media (min-width: 861px) and (max-width: 1180px) {
+  .sayilar.bes { grid-template-columns: repeat(6, minmax(0, 1fr)) } .sayilar.bes > .kart { grid-column: span 2 }
+  .sayilar.bes > .kart:nth-child(n+4) { grid-column: span 3; border-top: 1px solid var(--cizgi) } .sayilar.bes > .kart:nth-child(4) { border-left: 0 }
+}
+@media (min-width: 861px) and (max-width: 1000px) {
+  .sayilar.dort { grid-template-columns: repeat(2, minmax(0, 1fr)) } .sayilar.dort > .kart:nth-child(3) { border-left: 0 }
+  .sayilar.dort > .kart:nth-child(n+3) { border-top: 1px solid var(--cizgi) }
+}
 .sayi .k { font-size: 14px; color: var(--soluk); font-weight: 500; display: flex; align-items: center; gap: 9px }
 .sayi .v { font-family: var(--baslik); font-weight: 800; font-size: 40px; letter-spacing: -.018em; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums }
 .sayi .t { font-size: 13px; color: var(--soluk); margin-top: 6px }
@@ -182,7 +192,7 @@ details > summary::before { content: "+ " ; color: var(--pembe-k) } details[open
   .kart td, .kart th { white-space: nowrap }
   .islemler { flex-wrap: nowrap }
   .kart .form-satir > .alan { flex: 1 1 100% !important } .kart .form-satir > .alan > input:not([type=checkbox]), .kart .form-satir > .alan > select { width: 100% !important; max-width: none !important }
-  .sayilar { grid-template-columns: 1fr 1fr } .sayilar > .kart { padding: 16px; border-left: 0 !important; border-top: 1px solid var(--cizgi) }
+  .sayilar.dort, .sayilar.bes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .sayilar.bes > .kart:nth-child(5) { grid-column: 1 / -1 } .sayilar > .kart { padding: 16px; border-left: 0 !important; border-top: 1px solid var(--cizgi) }
   .sayilar > .kart:nth-child(-n+2) { border-top: 0 } .sayilar > .kart:nth-child(even) { border-left: 1px solid var(--cizgi) !important }
   .sayi .v { font-size: 32px }
   .ayar-izgara { grid-template-columns: minmax(0, 1fr) } .ayar-izgara > * { min-width: 0 } .ayar-izgara p { overflow-wrap: anywhere }
