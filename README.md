@@ -62,10 +62,11 @@ Proje klasörünün yolunda Türkçe karakter olmamalıdır (ör. `C:\AkilliYokl
 | `kurulum.bat` | Sanal ortamı ve paketleri kurar, ortamı kontrol eder |
 | `panel.bat` | Web sitesini açar: http://127.0.0.1:5000 (ilk açılışta yönetici hesabı oluşturulur) |
 | `panel_ag.bat` | Siteyi aynı ağdaki telefon ve bilgisayarlara da açar |
+| `otomatik_baslat.bat` | Siteyi Windows açılınca kendiliğinden başlatır; `otomatik_baslat_kaldir.bat` geri alır |
 | `yoklama.bat` | Kapı kamerasını tarayıcı yerine ayrı pencerede açar (Q/ESC: çıkış) |
 | `kayit.bat` | Bilgisayar kamerasıyla kişi kaydeder |
 | `sifre_sifirla.bat` | Unutulan yönetici şifresini yeniler |
-| `testler.bat` | Otomatik testleri çalıştırır (203 test) |
+| `testler.bat` | Otomatik testleri çalıştırır (204 test) |
 
 ## Klasör yapısı
 
